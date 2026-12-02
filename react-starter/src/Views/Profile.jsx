@@ -102,7 +102,7 @@ const Profile = () => {
       )}
 
       <form className="profile-form" onSubmit={save}>
-        <section className="card profile-card">
+        <section className="profile-card">
           <h2>About you</h2>
           <div className="field">
             <label htmlFor="displayName">Display name</label>
@@ -135,7 +135,7 @@ const Profile = () => {
           </label>
         </section>
 
-        <section className="card profile-card">
+        <section className="profile-card">
           <h2>What you&apos;re looking for</h2>
           <div className="field">
             <label htmlFor="needs">Needs</label>
@@ -168,7 +168,7 @@ const Profile = () => {
         </div>
       </form>
 
-      <section className="card profile-card avatar-card">
+      <section className="profile-card avatar-card">
         <div className="section-head">
           <h2>Avatar</h2>
         </div>
@@ -180,7 +180,7 @@ const Profile = () => {
         </div>
       </section>
 
-      <section className="card profile-card account-card">
+      <section className="profile-card account-card">
         <div>
           <h2>Account</h2>
           <p className="form-note">Log out on this device. Your profile stays saved.</p>

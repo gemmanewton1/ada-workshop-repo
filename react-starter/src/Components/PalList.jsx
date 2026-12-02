@@ -10,9 +10,9 @@ const KIND_LABELS = {
 
 const nameOf = (person) => person?.displayName || person?.username || "Nearby member";
 
-const PalCard = ({ person, kind, children }) => (
+const PalCard = ({ person, kind, pose, children }) => (
   <article className="pal-card">
-    <Avatar config={person?.avatar} size={36} label={`${nameOf(person)} avatar`} />
+    <Avatar config={person?.avatar} size={36} pose={pose} label={`${nameOf(person)} avatar`} />
     <div className="pal-card-body">
       <div className="pal-card-head">
         <strong>{nameOf(person)}</strong>
@@ -20,7 +20,7 @@ const PalCard = ({ person, kind, children }) => (
       </div>
       <p className="rough-area">
         <Icon name="pin" size={14} />
-        {person?.area?.label || "Rough area hidden"}
+        {person?.area?.label || "Area not shared"}
       </p>
       {children}
     </div>
@@ -48,7 +48,7 @@ const PalList = ({ requests, pals, people, contacts, currentUserId, onRespond, b
               const id = request.id || request._id;
               const person = people[request.fromUser];
               return (
-                <PalCard key={id} person={person} kind={request.kind}>
+                <PalCard key={id} person={person} kind={request.kind} pose="wave">
                   {request.message && <p className="pal-message">“{request.message}”</p>}
                   <div className="pal-actions">
                     <Button

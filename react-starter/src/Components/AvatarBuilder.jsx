@@ -1,42 +1,45 @@
-import Avatar, { DEFAULT_AVATAR_VALUE } from "./Avatar";
+import Avatar, {
+  AVATAR_OPTIONS,
+  decodeAvatarConfig,
+  encodeAvatarConfig,
+} from "./Avatar";
 import Button from "./Button";
 import Icon from "./Icon";
 
-const OPTIONS = {
-  skin: ["pale", "warm", "tan", "brown", "dark"],
-  hair: ["short", "long", "curly", "none"],
-  hairColor: ["black", "brown", "blonde", "gray", "red"],
-  eyes: ["happy", "neutral"],
-  mouth: ["smile", "flat"],
-  accessory: ["none", "glasses", "hat"],
-  expression: ["smile", "neutral"],
-  background: ["blue", "green", "orange", "purple", "gray"],
-};
-
 const LABELS = {
   skin: "Skin tone",
+  faceShape: "Face shape",
   hair: "Hair",
   hairColor: "Hair color",
+  brows: "Eyebrows",
   eyes: "Eyes",
+  nose: "Nose",
   mouth: "Mouth",
+  outfit: "Clothing",
+  outfitColor: "Clothing color",
   accessory: "Accessory",
-  expression: "Expression",
-  background: "Background",
+  pose: "Default pose",
+  background: "Backdrop",
 };
 
-const humanise = (value) => value.charAt(0).toUpperCase() + value.slice(1);
+const humanise = (value) =>
+  value
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 
 const AvatarBuilder = ({ value, onChange }) => {
-  const avatar = { ...DEFAULT_AVATAR_VALUE, ...(value || {}) };
+  const traits = decodeAvatarConfig(value);
 
-  const update = (key, next) => onChange({ ...avatar, [key]: next });
+  const update = (key, next) => {
+    onChange(encodeAvatarConfig({ ...traits, [key]: next }));
+  };
 
   const shuffle = () => {
-    const next = { ...avatar, style: "custom" };
-    Object.entries(OPTIONS).forEach(([key, options]) => {
+    const next = {};
+    Object.entries(AVATAR_OPTIONS).forEach(([key, options]) => {
       next[key] = options[Math.floor(Math.random() * options.length)];
     });
-    onChange(next);
+    onChange(encodeAvatarConfig(next));
   };
 
   return (
@@ -44,23 +47,34 @@ const AvatarBuilder = ({ value, onChange }) => {
       <legend>Your avatar</legend>
 
       <div className="avatar-preview">
-        <Avatar config={avatar} size={64} label="Avatar preview" />
+        <Avatar config={value} size={80} label="Avatar preview" />
         <div className="avatar-preview-copy">
-          <strong>Avatar preview</strong>
-          <p className="form-note">No photo required.</p>
+          <strong>Preview</strong>
           <Button variant="secondary" onClick={shuffle}>
             <Icon name="shuffle" size={16} /> Shuffle
           </Button>
+          <div className="avatar-pose-strip" role="group" aria-label="Try poses">
+            {AVATAR_OPTIONS.pose.map((p) => (
+              <button
+                key={p}
+                type="button"
+                className={`avatar-pose-btn${traits.pose === p ? " is-active" : ""}`}
+                onClick={() => update("pose", p)}
+              >
+                {humanise(p)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       <div className="avatar-controls">
-        {Object.entries(OPTIONS).map(([key, options]) => (
+        {Object.entries(AVATAR_OPTIONS).map(([key, options]) => (
           <label key={key} htmlFor={`avatar-${key}`}>
             {LABELS[key]}
             <select
               id={`avatar-${key}`}
-              value={avatar[key]}
+              value={traits[key]}
               onChange={(event) => update(key, event.target.value)}
             >
               {options.map((option) => (

@@ -31,12 +31,6 @@ const ICONS = {
       <path d="m21 3-6.8 18-3.7-7.5L3 9.8 21 3Z" />
     </>
   ),
-  user: (
-    <>
-      <circle cx="12" cy="8" r="3.5" />
-      <path d="M5 20a7 7 0 0 1 14 0" />
-    </>
-  ),
   check: <path d="m5 12.5 4.2 4.2L19 6.8" />,
   arrowRight: <path d="M4.5 12h15m-6-6 6 6-6 6" />,
   arrowLeft: <path d="M19.5 12h-15m6 6-6-6 6-6" />,

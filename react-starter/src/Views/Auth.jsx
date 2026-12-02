@@ -192,16 +192,18 @@ const Auth = () => {
           </div>
         </div>
 
-        <ul className="auth-notes">
-          <li>
-            <Icon name="pin" size={14} />
-            <span>Approximate area only — never an exact street address.</span>
-          </li>
-          <li>
-            <Icon name="lock" size={14} />
-            <span>Contact details are shared only if you both agree.</span>
-          </li>
-        </ul>
+        {isRegister && (
+          <ul className="auth-notes">
+            <li>
+              <Icon name="pin" size={14} />
+              <span>Approximate area only — never an exact street address.</span>
+            </li>
+            <li>
+              <Icon name="lock" size={14} />
+              <span>Contact details are shared only if you both agree.</span>
+            </li>
+          </ul>
+        )}
       </div>
     </section>
   );

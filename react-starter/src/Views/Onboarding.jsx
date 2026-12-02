@@ -257,8 +257,7 @@ const Onboarding = () => {
           </h1>
           <p className="lede">
             Share your general area, what you&apos;re looking for, and how you&apos;d like to
-            connect. You can skip optional details and update your area, interests, or avatar later
-            in Profile.
+            connect. You can skip optional details and update your profile later.
           </p>
           <div className="onboarding-cover-actions">
             <Button onClick={() => setStarted(true)}>
