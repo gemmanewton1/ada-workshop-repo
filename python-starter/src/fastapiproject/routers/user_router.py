@@ -82,6 +82,8 @@ async def update_me(req: UpdateUserRequest, user: User = Depends(get_current_use
         updates["needs"] = req.needs
     if req.interests is not None:
         updates["interests"] = req.interests
+    if req.joinedForums is not None:
+        updates["joinedForums"] = req.joinedForums
     if req.contact is not None:
         updates["contact"] = req.contact.model_dump()
     if req.avatar is not None:
@@ -128,6 +130,7 @@ async def onboarding(req: OnboardingRequest, user: User = Depends(get_current_us
                 "geo": geo,
                 "needs": req.needs,
                 "interests": req.interests,
+                "joinedForums": req.joinedForums,
                 "contact": req.contact.model_dump(),
                 "avatar": req.avatar.model_dump(),
                 "lonelinessFocus": req.lonelinessFocus,
@@ -145,3 +148,4 @@ async def delete_me(user: User = Depends(get_current_user), db=Depends(get_db)) 
     await db["posts"].update_many({"authorId": user.id}, {"$set": {"deleted": True, "authorName": "Deleted user"}})
     await db["pal_requests"].delete_many({"$or": [{"fromUser": user.id}, {"toUser": user.id}]})
     await db["pals"].delete_many({"$or": [{"userA": user.id}, {"userB": user.id}]})
+    await db["messages"].delete_many({"$or": [{"senderId": user.id}, {"recipientId": user.id}]})

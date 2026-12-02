@@ -22,6 +22,7 @@ async def onboarding(req: OnboardingRequest, user: User = Depends(get_current_us
                 "geo": geo,
                 "needs": req.needs,
                 "interests": req.interests,
+                "joinedForums": req.joinedForums,
                 "contact": req.contact.model_dump(),
                 "avatar": req.avatar.model_dump(),
                 "lonelinessFocus": req.lonelinessFocus,

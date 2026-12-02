@@ -1,10 +1,17 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Onboarding from "./Onboarding";
+import api from "../services/api";
 import { searchPlaces } from "../services/photon";
 
 // Jest 26 (react-scripts 5) can't resolve react-router-dom/axios ESM in tests.
 jest.mock("react-router-dom", () => ({ useNavigate: () => () => {} }), { virtual: true });
-jest.mock("../services/api", () => ({ __esModule: true, default: { post: jest.fn() } }));
+jest.mock("../services/api", () => ({
+  __esModule: true,
+  default: {
+    get: jest.fn(() => Promise.resolve({ data: [] })),
+    post: jest.fn(),
+  },
+}));
 jest.mock("../context/AuthContext", () => ({
   useAuth: () => ({ user: { displayName: "Ada" } }),
 }));
@@ -16,6 +23,7 @@ jest.mock("../services/photon", () => ({
 beforeEach(() => {
   sessionStorage.clear();
   jest.clearAllMocks();
+  api.get.mockResolvedValue({ data: [] });
 });
 
 test("cover greets the signed-in user", () => {

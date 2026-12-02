@@ -50,9 +50,9 @@ const NEED_CHOICES = [
 
 const CONTACT_MODES = [
   {
-    value: "forum_only",
-    label: "Forum only",
-    hint: "Post and reply in forums. No direct contact.",
+    value: "direct_message",
+    label: "Direct messages",
+    hint: "Message accepted pals in-app. Messages clear after 7 days.",
     icon: "forum",
   },
   {
@@ -66,6 +66,12 @@ const CONTACT_MODES = [
     label: "Email pal",
     hint: "Share email only after mutual accept.",
     icon: "send",
+  },
+  {
+    value: "forum_only",
+    label: "Forum only",
+    hint: "Post and reply in forums. No direct messages or pal requests.",
+    icon: "users",
   },
 ];
 
@@ -81,7 +87,7 @@ const needLabel = (value) => NEED_CHOICES.find((item) => item.value === value)?.
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const headingRef = useRef(null);
   const hydrated = useRef(false);
 
@@ -99,10 +105,27 @@ const Onboarding = () => {
   const [needs, setNeeds] = useState([]);
   const [interests, setInterests] = useState("");
   const [avatar, setAvatar] = useState({ ...DEFAULT_AVATAR_VALUE });
-  const [contactMode, setContactMode] = useState("forum_only");
+  const [contactMode, setContactMode] = useState("direct_message");
+  const [allowForums, setAllowForums] = useState(true);
+  const [allowDm, setAllowDm] = useState(true);
+  const [allowPalRequests, setAllowPalRequests] = useState(true);
+  const [availableForums, setAvailableForums] = useState([]);
+  const [joinedForums, setJoinedForums] = useState([]);
   const [shareEmail, setShareEmail] = useState(false);
   const [sharePostal, setSharePostal] = useState(false);
   const [postal, setPostal] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(api.get("/forums?limit=24"))
+      .then((res) => {
+        if (!cancelled && Array.isArray(res?.data) && res.data.length > 0) {
+          setAvailableForums(res.data);
+        }
+      })
+      .catch(() => { /* optional in offline/test */ });
+    return () => { cancelled = true; };
+  }, []);
 
   // Restore a draft once, so Back and refreshes never lose answers.
   useEffect(() => {
@@ -116,6 +139,10 @@ const Onboarding = () => {
       if (typeof draft.interests === "string") setInterests(draft.interests);
       if (draft.avatar) setAvatar({ ...DEFAULT_AVATAR_VALUE, ...draft.avatar });
       if (draft.contactMode) setContactMode(draft.contactMode);
+      if (typeof draft.allowForums === "boolean") setAllowForums(draft.allowForums);
+      if (typeof draft.allowDm === "boolean") setAllowDm(draft.allowDm);
+      if (typeof draft.allowPalRequests === "boolean") setAllowPalRequests(draft.allowPalRequests);
+      if (Array.isArray(draft.joinedForums)) setJoinedForums(draft.joinedForums);
       if (typeof draft.shareEmail === "boolean") setShareEmail(draft.shareEmail);
       if (typeof draft.sharePostal === "boolean") setSharePostal(draft.sharePostal);
       if (typeof draft.postal === "string") setPostal(draft.postal);
@@ -141,6 +168,10 @@ const Onboarding = () => {
           interests,
           avatar,
           contactMode,
+          allowForums,
+          allowDm,
+          allowPalRequests,
+          joinedForums,
           shareEmail,
           sharePostal,
           postal,
@@ -149,7 +180,7 @@ const Onboarding = () => {
     } catch {
       /* ignore storage errors */
     }
-  }, [area, precision, needs, interests, avatar, contactMode, shareEmail, sharePostal, postal]);
+  }, [area, precision, needs, interests, avatar, contactMode, allowForums, allowDm, allowPalRequests, joinedForums, shareEmail, sharePostal, postal]);
 
   useEffect(() => {
     if (started) headingRef.current?.focus();
@@ -159,6 +190,25 @@ const Onboarding = () => {
     setNeeds((current) =>
       current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
     );
+
+  const toggleForum = (forumId) =>
+    setJoinedForums((current) =>
+      current.includes(forumId) ? current.filter((item) => item !== forumId) : [...current, forumId]
+    );
+
+  const selectContactMode = (nextMode) => {
+    setContactMode(nextMode);
+    if (nextMode === "forum_only") {
+      setAllowDm(false);
+      setAllowPalRequests(false);
+      setAllowForums(true);
+    } else if (nextMode === "direct_message") {
+      setAllowDm(true);
+      setAllowPalRequests(true);
+    } else {
+      setAllowPalRequests(true);
+    }
+  };
 
   const useMyLocation = () => {
     setError("");
@@ -280,9 +330,13 @@ const Onboarding = () => {
       },
       needs,
       interests: splitList(interests),
+      joinedForums: allowForums ? joinedForums : [],
       avatar,
       contact: {
         mode: contactMode,
+        allowForums,
+        allowDm: contactMode === "forum_only" ? false : allowDm,
+        allowPalRequests: contactMode === "forum_only" ? false : allowPalRequests,
         shareEmail: contactMode === "email_pal" ? shareEmail : false,
         sharePostal: contactMode === "penpal" ? sharePostal : false,
         postal: contactMode === "penpal" && sharePostal ? postal : "",
@@ -290,7 +344,8 @@ const Onboarding = () => {
     };
 
     try {
-      await api.post("/onboarding", payload);
+      const res = await api.post("/onboarding", payload);
+      if (res?.data) setUser?.(res.data);
       setPrecise(null); // don't keep exact location
       try {
         sessionStorage.removeItem(DRAFT_KEY);
@@ -497,7 +552,7 @@ const Onboarding = () => {
                             name="contact-mode"
                             value={mode.value}
                             checked={active}
-                            onChange={() => setContactMode(mode.value)}
+                            onChange={() => selectContactMode(mode.value)}
                           />
                           <Icon name={mode.icon} />
                           <span className="contact-mode-copy">
@@ -508,6 +563,59 @@ const Onboarding = () => {
                       );
                     })}
                   </div>
+                </fieldset>
+
+                <fieldset className="field-set">
+                  <legend>Forums &amp; direct messaging</legend>
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={allowForums}
+                      onChange={(event) => setAllowForums(event.target.checked)}
+                    />
+                    Participate in local &amp; topic forums
+                  </label>
+
+                  {allowForums && availableForums.length > 0 && (
+                    <div className="field">
+                      <span className="field-label">Pick forums you&apos;d like to follow</span>
+                      <div className="chips" role="group" aria-label="Forums to follow">
+                        {availableForums.map((forum) => {
+                          const fId = forum.slug || forum.id || forum._id;
+                          return (
+                            <Chip
+                              key={fId}
+                              checked={joinedForums.includes(fId)}
+                              onChange={() => toggleForum(fId)}
+                            >
+                              {forum.name}
+                            </Chip>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {contactMode !== "forum_only" && (
+                    <>
+                      <label className="checkbox">
+                        <input
+                          type="checkbox"
+                          checked={allowDm}
+                          onChange={(event) => setAllowDm(event.target.checked)}
+                        />
+                        Allow in-app direct messages with accepted pals (7-day rolling history)
+                      </label>
+                      <label className="checkbox">
+                        <input
+                          type="checkbox"
+                          checked={allowPalRequests}
+                          onChange={(event) => setAllowPalRequests(event.target.checked)}
+                        />
+                        Allow pal requests on my profile
+                      </label>
+                    </>
+                  )}
                 </fieldset>
 
                 {contactMode === "email_pal" && (
@@ -569,6 +677,22 @@ const Onboarding = () => {
                     <dd>{splitList(interests).join(", ") || "—"}</dd>
                     <dt>Connect</dt>
                     <dd>{CONTACT_MODES.find((mode) => mode.value === contactMode)?.label}</dd>
+                    <dt>DMs &amp; requests</dt>
+                    <dd>
+                      {contactMode === "forum_only"
+                        ? "Off (forum only)"
+                        : `${allowDm ? "DMs on" : "DMs off"} · ${allowPalRequests ? "Accepting pal requests" : "Pal requests paused"}`}
+                    </dd>
+                    <dt>Forums</dt>
+                    <dd>
+                      {!allowForums
+                        ? "Disabled"
+                        : joinedForums.length > 0
+                          ? joinedForums
+                              .map((fId) => availableForums.find((f) => (f.slug || f.id || f._id) === fId)?.name || fId)
+                              .join(", ")
+                          : "Open to all forums"}
+                    </dd>
                   </dl>
                 </div>
               </>

@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .routers.auth_router import router as auth_router
 from .routers.forum_router import router as forum_router
+from .routers.message_router import router as message_router
 from .routers.meta_router import router as meta_router
 from .routers.onboarding_router import router as onboarding_router
 from .routers.pal_router import router as pal_router
@@ -42,3 +43,4 @@ app.include_router(onboarding_router)
 app.include_router(forum_router)
 app.include_router(post_router)
 app.include_router(pal_router)
+app.include_router(message_router)

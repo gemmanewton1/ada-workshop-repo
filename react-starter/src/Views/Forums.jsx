@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
 import Button from "../Components/Button";
 import ForumList from "../Components/ForumList";
 import Icon from "../Components/Icon";
@@ -10,11 +11,13 @@ import SegmentedControl from "../Components/SegmentedControl";
 
 const KIND_OPTIONS = [
   { value: "", label: "All" },
+  { value: "mine", label: "My forums" },
   { value: "local", label: "Local" },
   { value: "topic", label: "Topic" },
 ];
 
 const Forums = () => {
+  const { user } = useAuth();
   const [forums, setForums] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,14 +26,21 @@ const Forums = () => {
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
 
+  const joinedSet = new Set(user?.joinedForums || []);
+
   const load = async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (kind) params.set("kind", kind);
+      if (kind === "local" || kind === "topic") params.set("kind", kind);
       if (search) params.set("area", search);
       const res = await api.get(`/forums?${params.toString()}`);
-      setForums(res.data);
+      const list = Array.isArray(res.data) ? res.data : [];
+      setForums(
+        kind === "mine"
+          ? list.filter((f) => joinedSet.has(f.slug) || joinedSet.has(f.id) || joinedSet.has(f._id))
+          : list
+      );
       setError("");
     } catch {
       setError("Couldn't load forums.");

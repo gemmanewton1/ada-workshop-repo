@@ -4,7 +4,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
-PalKind = Literal["penpal", "email_pal"]
+PalKind = Literal["direct_message", "penpal", "email_pal"]
 PalStatus = Literal["pending", "accepted", "declined"]
 
 
@@ -14,7 +14,7 @@ class PalRequest(BaseModel):
     id: str = Field(default="", alias="_id")
     fromUser: str
     toUser: str
-    kind: PalKind = "penpal"
+    kind: PalKind = "direct_message"
     message: str = ""
     status: PalStatus = "pending"
     createdAt: str = ""
@@ -23,7 +23,7 @@ class PalRequest(BaseModel):
 
 class PalRequestCreate(BaseModel):
     toUser: str
-    kind: PalKind = "penpal"
+    kind: PalKind = "direct_message"
     message: str = Field(default="", max_length=500)
 
 

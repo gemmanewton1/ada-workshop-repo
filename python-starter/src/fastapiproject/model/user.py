@@ -4,7 +4,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-ContactMode = Literal["forum_only", "penpal", "email_pal"]
+ContactMode = Literal["forum_only", "direct_message", "penpal", "email_pal"]
 UserKind = Literal["real", "demo"]
 GeoPrecision = Literal["1km", "5km", "hidden"]
 LonelinessFocus = Literal["youth", "elderly"]
@@ -54,14 +54,20 @@ class Geo(BaseModel):
 class ContactPreferences(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    mode: ContactMode = "forum_only"
+    mode: ContactMode = "direct_message"
+    allowForums: bool = True
+    allowDm: bool = True
+    allowPalRequests: bool = True
     shareEmail: bool = False
     sharePostal: bool = False
     postal: str = ""
 
 
 class PublicContact(BaseModel):
-    mode: ContactMode = "forum_only"
+    mode: ContactMode = "direct_message"
+    allowForums: bool = True
+    allowDm: bool = True
+    allowPalRequests: bool = True
 
 
 class PublicUser(BaseModel):
@@ -78,6 +84,7 @@ class PublicUser(BaseModel):
     geo: Geo = Field(default_factory=Geo)
     needs: list[str] = Field(default_factory=list)
     interests: list[str] = Field(default_factory=list)
+    joinedForums: list[str] = Field(default_factory=list)
     contact: PublicContact = Field(default_factory=PublicContact)
     lonelinessFocus: list[LonelinessFocus] = Field(default_factory=lambda: ["youth", "elderly"])
     isDemo: bool = False
@@ -95,6 +102,18 @@ class PublicUser(BaseModel):
             "hidden": bool(geo.get("hidden", False)),
             "label": geo.get("label", ""),
         }
+        c_set = user.contact.model_fields_set
+        allow_forums = user.contact.allowForums if "allowForums" in c_set else True
+        allow_dm = (
+            user.contact.allowDm
+            if "allowDm" in c_set
+            else user.contact.mode != "forum_only"
+        )
+        allow_pal_requests = (
+            user.contact.allowPalRequests
+            if "allowPalRequests" in c_set
+            else user.contact.mode != "forum_only"
+        )
         return cls(
             id=user.id,
             kind=user.kind,
@@ -105,7 +124,13 @@ class PublicUser(BaseModel):
             geo=safe_geo,
             needs=user.needs,
             interests=user.interests,
-            contact=PublicContact(mode=user.contact.mode),
+            joinedForums=user.joinedForums,
+            contact=PublicContact(
+                mode=user.contact.mode,
+                allowForums=allow_forums,
+                allowDm=allow_dm,
+                allowPalRequests=allow_pal_requests,
+            ),
             lonelinessFocus=user.lonelinessFocus,
             isDemo=user.isDemo,
             createdAt=user.createdAt,
@@ -127,6 +152,7 @@ class User(BaseModel):
     geo: Geo = Field(default_factory=Geo)
     needs: list[str] = Field(default_factory=list)
     interests: list[str] = Field(default_factory=list)
+    joinedForums: list[str] = Field(default_factory=list)
     contact: ContactPreferences = Field(default_factory=ContactPreferences)
     lonelinessFocus: list[LonelinessFocus] = Field(default_factory=lambda: ["youth", "elderly"])
     isDemo: bool = False
@@ -153,6 +179,7 @@ class RegisterRequest(BaseModel):
     geo: Optional[Geo] = None
     needs: list[str] = Field(default_factory=list)
     interests: list[str] = Field(default_factory=list)
+    joinedForums: list[str] = Field(default_factory=list)
     contact: ContactPreferences = Field(default_factory=ContactPreferences)
     avatar: Avatar = Field(default_factory=Avatar)
     lonelinessFocus: list[LonelinessFocus] = Field(default_factory=lambda: ["youth", "elderly"])
@@ -173,6 +200,7 @@ class OnboardingRequest(BaseModel):
     geo: Optional[Geo] = None
     needs: list[str] = Field(default_factory=list)
     interests: list[str] = Field(default_factory=list)
+    joinedForums: list[str] = Field(default_factory=list)
     contact: ContactPreferences = Field(default_factory=ContactPreferences)
     avatar: Avatar = Field(default_factory=Avatar)
     lonelinessFocus: list[LonelinessFocus] = Field(default_factory=lambda: ["youth", "elderly"])
@@ -185,6 +213,7 @@ class UpdateUserRequest(BaseModel):
     geo: Optional[Geo] = None
     needs: Optional[list[str]] = None
     interests: Optional[list[str]] = None
+    joinedForums: Optional[list[str]] = None
     contact: Optional[ContactPreferences] = None
     avatar: Optional[Avatar] = None
     lonelinessFocus: Optional[list[LonelinessFocus]] = None

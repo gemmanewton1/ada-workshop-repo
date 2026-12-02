@@ -32,8 +32,13 @@ const Nearby = () => {
     setNotice("");
     setActionError("");
     const mode = user.contact?.mode;
-    if (!mode || mode === "forum_only") return false;
-    const kind = mode === "penpal" ? "penpal" : "email_pal";
+    if (!mode || mode === "forum_only" || user.contact?.allowPalRequests === false) return false;
+    const kind =
+      mode === "penpal"
+        ? "penpal"
+        : mode === "email_pal"
+          ? "email_pal"
+          : "direct_message";
     try {
       await api.post("/pals/requests", { toUser: user.id, kind, message: "" });
       setNotice(`Sent a connection request to ${user.displayName}.`);
@@ -41,6 +46,8 @@ const Nearby = () => {
     } catch (err) {
       if (err?.response?.status === 409) {
         setActionError(`You already have a pending request with ${user.displayName}.`);
+      } else if (err?.response?.status === 403) {
+        setActionError(`${user.displayName} is not accepting pal requests right now.`);
       } else {
         setActionError("Couldn't send request. Try again.");
       }

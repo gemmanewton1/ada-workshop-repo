@@ -26,6 +26,22 @@ async def create_request(req: PalRequestCreate, user: User = Depends(get_current
     if not target:
         raise HTTPException(status_code=404, detail="User not found")
 
+    target_contact = target.get("contact") or {}
+    target_mode = target_contact.get("mode", "direct_message")
+    accepts_requests = target_contact.get("allowPalRequests", target_mode != "forum_only")
+    if not accepts_requests:
+        raise HTTPException(status_code=403, detail="This member is not accepting pal requests right now")
+
+    if req.kind == "direct_message":
+        accepts_dm = target_contact.get("allowDm", target_mode != "forum_only")
+        if not accepts_dm:
+            raise HTTPException(status_code=403, detail="This member is not accepting direct messages right now")
+
+    a, b = sorted([user.id, req.toUser])
+    already_pals = await db["pals"].find_one({"userA": a, "userB": b})
+    if already_pals:
+        raise HTTPException(status_code=409, detail="You are already connected as pals")
+
     # Prevent duplicate pending requests in either direction for the same kind.
     duplicate = await db["pal_requests"].find_one(
         {

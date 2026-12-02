@@ -360,6 +360,7 @@ const NearbyMap = ({ users, onConnect }) => {
   ].slice(0, 3);
   const canConnect =
     Boolean(onConnect) &&
+    hoveredUser?.contact?.allowPalRequests !== false &&
     Boolean(hoveredUser?.contact?.mode) &&
     hoveredUser.contact.mode !== "forum_only";
 

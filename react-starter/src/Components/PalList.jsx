@@ -5,6 +5,7 @@ import EmptyState from "./EmptyState";
 import Icon from "./Icon";
 
 const KIND_LABELS = {
+  direct_message: "Direct message",
   penpal: "Pen pal",
   email_pal: "Email pal",
 };
@@ -39,7 +40,18 @@ const PalCard = ({ person, kind, pose, children }) => {
   );
 };
 
-const PalList = ({ requests, pals, people, contacts, currentUserId, onRespond, busyId }) => {
+const PalList = ({
+  requests,
+  pals,
+  people,
+  contacts,
+  threads = {},
+  activeChatId = "",
+  onSelectChat,
+  currentUserId,
+  onRespond,
+  busyId,
+}) => {
   const pending = requests.filter((request) => request.status === "pending");
   const incoming = pending.filter((request) => request.toUser === currentUserId);
   const outgoing = pending.filter((request) => request.fromUser === currentUserId);
@@ -121,12 +133,28 @@ const PalList = ({ requests, pals, people, contacts, currentUserId, onRespond, b
               const personId = pal.userA === currentUserId ? pal.userB : pal.userA;
               const person = people[personId];
               const contact = contacts[id];
+              const thread = threads[personId];
               const shared = contact && (contact.email || contact.postal);
+              const isSelected = activeChatId === personId;
               return (
                 <PalCard key={id} person={person} kind={pal.kind}>
-                  <p className="form-note">
-                    {shared ? "Contact details shared." : "Contact not shared yet."}
-                  </p>
+                  {thread?.lastMessage?.body ? (
+                    <p className="pal-message">“{thread.lastMessage.body}”</p>
+                  ) : (
+                    <p className="form-note">
+                      {shared ? "Contact details shared." : "Connected as pals."}
+                    </p>
+                  )}
+                  {onSelectChat && person && (
+                    <div className="pal-actions">
+                      <Button
+                        variant={isSelected ? "primary" : "secondary"}
+                        onClick={() => onSelectChat(personId)}
+                      >
+                        {isSelected ? "Messaging" : "Message"}
+                      </Button>
+                    </div>
+                  )}
                 </PalCard>
               );
             })}

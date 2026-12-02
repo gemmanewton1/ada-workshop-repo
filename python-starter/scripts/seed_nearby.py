@@ -58,7 +58,7 @@ def build_demo_users() -> list[dict]:
              focus=["youth"], mode="penpal", sharePostal=False),
         dict(username="youth.amina", displayName="Amina", area="Birmingham", city="Birmingham", country="UK",
              lat=52.4862, lon=-1.8904, interests=["art", "cooking"], needs=["local-activity"],
-             focus=["youth"], mode="forum_only"),
+             focus=["youth"], mode="direct_message", joined=["local-london"]),
         # elderly
         dict(username="elder.margaret", displayName="Margaret", area="London", city="London", country="UK",
              lat=51.5155, lon=-0.1416, interests=["gardening", "reading"], needs=["listening", "penpal"],
@@ -68,11 +68,11 @@ def build_demo_users() -> list[dict]:
              focus=["elderly"], mode="email_pal", shareEmail=True),
         dict(username="elder.florence", displayName="Florence", area="Birmingham", city="Birmingham", country="UK",
              lat=52.4895, lon=-1.8982, interests=["knitting", "music"], needs=["local-activity", "listening"],
-             focus=["elderly"], mode="forum_only"),
+             focus=["elderly"], mode="direct_message", joined=["reading"]),
         # elderly
         dict(username="elder.grace", displayName="Grace", area="London", city="London", country="UK",
              lat=51.5138, lon=-0.0984, interests=["walking", "music"], needs=["company", "listening"],
-             focus=["elderly"], mode="forum_only"),
+             focus=["elderly"], mode="forum_only", joined=["local-london"]),
         # mixed
         dict(username="mixed.jules", displayName="Jules", area="London", city="London", country="UK",
              lat=51.5033, lon=-0.1195, interests=["walking", "reading"], needs=["penpal", "email-pal"],
@@ -89,6 +89,9 @@ def build_demo_users() -> list[dict]:
         mode = p["mode"]
         contact = {
             "mode": mode,
+            "allowForums": True,
+            "allowDm": mode != "forum_only",
+            "allowPalRequests": mode != "forum_only",
             "shareEmail": bool(p.get("shareEmail")) and mode == "email_pal",
             "sharePostal": bool(p.get("sharePostal")) and mode == "penpal",
             "postal": "",
@@ -108,6 +111,7 @@ def build_demo_users() -> list[dict]:
                 "geo": geo,
                 "needs": p["needs"],
                 "interests": p["interests"],
+                "joinedForums": p.get("joined", []),
                 "contact": contact,
                 "lonelinessFocus": p["focus"],
                 "isDemo": True,

@@ -9,6 +9,7 @@ const humanise = (value) =>
 
 const CONTACT_LABELS = {
   forum_only: "Forum only",
+  direct_message: "Direct messages",
   penpal: "Pen pal",
   email_pal: "Email pal",
 };
@@ -61,7 +62,10 @@ const NearbyCard = ({ user, onConnect }) => {
         </div>
       )}
 
-      {onConnect && user.contact?.mode && user.contact.mode !== "forum_only" && (
+      {onConnect &&
+        user.contact?.allowPalRequests !== false &&
+        user.contact?.mode &&
+        user.contact.mode !== "forum_only" && (
         <div className="card-actions">
           <button type="button" className="button button--secondary" onClick={() => onConnect(user)} aria-label={`Connect with ${name}`}>
             Connect

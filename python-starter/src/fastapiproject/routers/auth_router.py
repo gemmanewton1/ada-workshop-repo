@@ -67,6 +67,7 @@ async def register(req: RegisterRequest, db=Depends(get_db)) -> AuthResponse:
         "geo": geo,
         "needs": req.needs,
         "interests": req.interests,
+        "joinedForums": req.joinedForums,
         "contact": contact,
         "lonelinessFocus": req.lonelinessFocus,
         "isDemo": False,

@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 import { searchPlaces } from "../services/photon";
 import Avatar from "../Components/Avatar";
 import AvatarBuilder from "../Components/AvatarBuilder";
 import Button from "../Components/Button";
+import Chip from "../Components/Chip";
 import LocationAutocomplete from "../Components/LocationAutocomplete";
 import { DEFAULT_AVATAR_VALUE } from "../Components/Avatar";
 
@@ -25,11 +26,36 @@ const Profile = () => {
   const [needs, setNeeds] = useState((user?.needs || []).join(", "));
   const [interests, setInterests] = useState((user?.interests || []).join(", "));
   const [hidden, setHidden] = useState(!!user?.geo?.hidden);
+  const [contactMode, setContactMode] = useState(user?.contact?.mode || "direct_message");
+  const [allowForums, setAllowForums] = useState(user?.contact?.allowForums ?? true);
+  const [allowDm, setAllowDm] = useState(
+    user?.contact?.allowDm ?? (user?.contact?.mode !== "forum_only")
+  );
+  const [allowPalRequests, setAllowPalRequests] = useState(
+    user?.contact?.allowPalRequests ?? (user?.contact?.mode !== "forum_only")
+  );
+  const [joinedForums, setJoinedForums] = useState(user?.joinedForums || []);
+  const [availableForums, setAvailableForums] = useState([]);
   const [avatar, setAvatar] = useState(user?.avatar || { ...DEFAULT_AVATAR_VALUE });
   const [feedback, setFeedback] = useState(null);
   const [saving, setSaving] = useState(false);
   const [savingAvatar, setSavingAvatar] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve(api.get("/forums?limit=30"))
+      .then((res) => {
+        if (!cancelled && Array.isArray(res?.data)) setAvailableForums(res.data);
+      })
+      .catch(() => { /* ignore */ });
+    return () => { cancelled = true; };
+  }, []);
+
+  const toggleForum = (forumId) =>
+    setJoinedForums((current) =>
+      current.includes(forumId) ? current.filter((item) => item !== forumId) : [...current, forumId]
+    );
 
   const split = (value) => value.split(",").map((item) => item.trim()).filter(Boolean);
 
@@ -87,6 +113,13 @@ const Profile = () => {
         displayName,
         needs: split(needs),
         interests: split(interests),
+        joinedForums: allowForums ? joinedForums : [],
+        contact: {
+          mode: contactMode,
+          allowForums,
+          allowDm,
+          allowPalRequests,
+        },
         avatar,
       });
       await api.post("/users/me/area", {
@@ -235,6 +268,88 @@ const Profile = () => {
             />
             <p className="field-hint">Comma separated. Shared interests make starting easier.</p>
           </div>
+        </section>
+
+        <section className="profile-card">
+          <h2>Communication &amp; pal settings</h2>
+
+          <div className="field">
+            <label htmlFor="contactMode">Preferred connection style</label>
+            <select
+              id="contactMode"
+              value={contactMode}
+              onChange={(event) => {
+                const next = event.target.value;
+                setContactMode(next);
+                if (next === "forum_only") {
+                  setAllowDm(false);
+                  setAllowPalRequests(false);
+                } else if (next === "direct_message") {
+                  setAllowDm(true);
+                  setAllowPalRequests(true);
+                }
+              }}
+            >
+              <option value="direct_message">Direct messages (in-app, 7-day rolling)</option>
+              <option value="penpal">Pen pal</option>
+              <option value="email_pal">Email pal</option>
+              <option value="forum_only">Forum only</option>
+            </select>
+          </div>
+
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={allowPalRequests}
+              onChange={(event) => setAllowPalRequests(event.target.checked)}
+            />
+            Allow pal requests on my profile
+          </label>
+          <p className="field-hint">
+            When turned off, members cannot send you new pal requests from Nearby or your profile.
+          </p>
+
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={allowDm}
+              onChange={(event) => setAllowDm(event.target.checked)}
+            />
+            Allow direct messages with accepted pals
+          </label>
+          <p className="field-hint">
+            Messages automatically clear after 7 days so conversations stay light and personal.
+          </p>
+
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={allowForums}
+              onChange={(event) => setAllowForums(event.target.checked)}
+            />
+            Participate in forums
+          </label>
+
+          {allowForums && availableForums.length > 0 && (
+            <div className="field">
+              <span className="field-label">Your forums</span>
+              <div className="chips" role="group" aria-label="Your forums">
+                {availableForums.map((forum) => {
+                  const fId = forum.slug || forum.id || forum._id;
+                  return (
+                    <Chip
+                      key={fId}
+                      checked={joinedForums.includes(fId)}
+                      onChange={() => toggleForum(fId)}
+                    >
+                      {forum.name}
+                    </Chip>
+                  );
+                })}
+              </div>
+              <p className="field-hint">Pick local or topic forums to highlight in your feed.</p>
+            </div>
+          )}
         </section>
 
         <div className="profile-save">
