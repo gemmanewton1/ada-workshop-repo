@@ -53,12 +53,23 @@ async def create_post(forum_id: str, req: PostCreate, user: User = Depends(get_c
         raise HTTPException(status_code=404, detail="Forum not found")
 
     canonical_forum_id = forum["_id"]
+    parent_id = (req.parentId or "").strip()
+    if parent_id:
+        parent = await db["posts"].find_one({"_id": parent_id})
+        if not parent or parent.get("deleted"):
+            raise HTTPException(status_code=404, detail="The post you replied to was not found")
+        if parent.get("forumId") != canonical_forum_id:
+            raise HTTPException(status_code=400, detail="You can only reply to posts in this forum")
+        if parent.get("parentId"):
+            raise HTTPException(status_code=400, detail="Replies can only be one level deep")
+
     created_at = now_iso()
     doc = {
         "_id": new_id(),
         "forumId": canonical_forum_id,
         "authorId": user.id,
         "body": req.body,
+        "parentId": parent_id,
         "createdAt": created_at,
         "updatedAt": created_at,
         "deleted": False,
@@ -88,4 +99,11 @@ async def delete_post(post_id: str, user: User = Depends(get_current_user), db=D
         raise HTTPException(status_code=404, detail="Post not found")
     if doc.get("authorId") != user.id:
         raise HTTPException(status_code=403, detail="You can only delete your own posts")
-    await db["posts"].update_one({"_id": post_id}, {"$set": {"deleted": True, "updatedAt": now_iso()}})
+    now = now_iso()
+    await db["posts"].update_one({"_id": post_id}, {"$set": {"deleted": True, "updatedAt": now}})
+    # Replies only exist beneath a top-level post, so remove them with their parent.
+    if not doc.get("parentId"):
+        await db["posts"].update_many(
+            {"parentId": post_id, "deleted": {"$ne": True}},
+            {"$set": {"deleted": True, "updatedAt": now}},
+        )

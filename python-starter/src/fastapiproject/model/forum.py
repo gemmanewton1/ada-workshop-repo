@@ -42,6 +42,7 @@ class Post(BaseModel):
     forumId: str
     authorId: str
     body: str = Field(..., min_length=1, max_length=2000)
+    parentId: str = ""
     createdAt: str = ""
     updatedAt: str = ""
     deleted: bool = False
@@ -52,6 +53,7 @@ class Post(BaseModel):
 
 class PostCreate(BaseModel):
     body: str = Field(..., min_length=1, max_length=2000)
+    parentId: Optional[str] = None
 
 
 class PostUpdate(BaseModel):
