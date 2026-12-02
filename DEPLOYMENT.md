@@ -95,8 +95,9 @@ variables.
   two Vercel projects from the same repo:
   - Frontend: Root Directory `react-starter/`
   - Backend: Root Directory `python-starter/`
-  - Set `REACT_APP_API_URL` on the frontend to the backend URL and add the
-    frontend origin to `CORS_ORIGINS` on the backend.
+  - Set `REACT_APP_API_URL` on the frontend to the backend URL **plus `/api`**
+    (for example, `https://my-backend.vercel.app/api`), and add the frontend
+    origin to `CORS_ORIGINS` on the backend.
 
 ## Local development (unchanged)
 
