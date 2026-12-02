@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
+from pymongo.errors import DuplicateKeyError
 
 from ..auth import get_current_user, get_db
+from ..db import ensure_indexes
 from ..geo import coarsen_geo, normalize_area
 from ..model.user import (
     AuthResponse,
@@ -22,8 +24,15 @@ async def register(req: RegisterRequest, db=Depends(get_db)) -> AuthResponse:
     username = normalize_username(req.username)
     if len(username) < 3:
         raise HTTPException(status_code=422, detail="Username must be at least 3 characters")
+    if len(username) > 40:
+        raise HTTPException(status_code=422, detail="Username must be at most 40 characters")
 
-    existing = await db["users"].find_one({"usernameLower": username})
+    await ensure_indexes(db)
+
+    # Check both canonical and legacy fields. `register` writes both.
+    existing = await db["users"].find_one(
+        {"$or": [{"usernameLower": username}, {"username": username}]}
+    )
     if existing:
         raise HTTPException(status_code=409, detail="Username already taken")
 
@@ -32,12 +41,18 @@ async def register(req: RegisterRequest, db=Depends(get_db)) -> AuthResponse:
     area = req.area.model_dump()
     geo = coarsen_geo(req.geo, fallback_label=area.get("label", ""))
     contact = req.contact.model_dump()
-    # Only share email if explicitly opted-in AND contact mode allows it.
+
+    # Only share contact if explicitly opted-in AND mode allows it.
     if contact.get("mode") != "email_pal":
         contact["shareEmail"] = False
     if contact.get("mode") != "penpal":
         contact["sharePostal"] = False
-        contact["postal"] = contact.get("postal", "") if contact.get("sharePostal") else ""
+        contact["postal"] = ""
+    if not contact.get("shareEmail"):
+        contact["shareEmail"] = False
+    if not contact.get("sharePostal"):
+        contact["sharePostal"] = False
+        contact["postal"] = ""
 
     doc = {
         "_id": user_id,
@@ -59,15 +74,26 @@ async def register(req: RegisterRequest, db=Depends(get_db)) -> AuthResponse:
         "updatedAt": created_at,
     }
 
-    await db["users"].insert_one(doc)
+    # Build response pieces before inserting so serialization can't leave a
+    # half-reported partial account. Insert is the only write.
+    public_user = PublicUser.from_user(User(**doc))
     token = create_access_token(user_id)
-    return AuthResponse(token=token, user=PublicUser.from_user(User(**doc)))
+
+    try:
+        await db["users"].insert_one(doc)
+    except DuplicateKeyError:
+        # Race or unique-index collision despite find_one.
+        raise HTTPException(status_code=409, detail="Username already taken")
+
+    return AuthResponse(token=token, user=public_user)
 
 
 @router.post("/login", response_model=AuthResponse)
 async def login(req: LoginRequest, db=Depends(get_db)) -> AuthResponse:
     username = normalize_username(req.username)
-    doc = await db["users"].find_one({"usernameLower": username})
+    doc = await db["users"].find_one(
+        {"$or": [{"usernameLower": username}, {"username": username}]}
+    )
     if not doc or not verify_password(req.password, doc.get("passwordHash", "")):
         raise HTTPException(status_code=401, detail="Invalid username or password")
     user = User(**doc)

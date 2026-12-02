@@ -3,7 +3,9 @@ import axios from "axios";
 // In production the frontend and API share an origin, so /api is proxied by
 // Vercel. Locally, create-react-app's "proxy" setting forwards /api to :8080.
 // Set REACT_APP_API_URL only when pointing at a separate backend deployment.
-const baseURL = process.env.REACT_APP_API_URL || "/api";
+// The app calls routes like /auth/register, so baseURL must end in /api.
+const rawBase = (process.env.REACT_APP_API_URL || "/api").trim().replace(/\/+$/, "");
+const baseURL = rawBase.endsWith("/api") ? rawBase : `${rawBase}/api`;
 
 const TOKEN_KEY = "nearby.token";
 
