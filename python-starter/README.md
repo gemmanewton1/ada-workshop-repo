@@ -116,7 +116,7 @@ This guide explains how to install and run the FastAPIProject on your local mach
         uvicorn fastapiproject.main:app --reload --port 8080
         ```
       - The server will start at `http://127.0.0.1:8080/`
-      - All API routes are under `/api` (for example, `/api/customers`)
+      - All API routes are under `/api` (for example, `/api/health`, `/api/users/nearby`, `/api/forums`)
 
 2. **Access the API Documentation**
    - Open your browser and go to:
@@ -128,12 +128,9 @@ This guide explains how to install and run the FastAPIProject on your local mach
 1. **Run the Tests**
    - In your terminal, execute:
      ```zsh
-     pytest tests/test_customer_router.py
-     ``` 
-     ```zsh
-     pytest tests/test_product_router.py
+     pytest
      ```
-   - This will run all tests in the tests/test_main.py file and show the results.
+   - This runs the whole `tests/` suite.
 
 ## Manual API Testing with test_main.http
 
