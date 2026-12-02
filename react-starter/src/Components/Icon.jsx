@@ -70,6 +70,18 @@ const ICONS = {
       <circle cx="4.5" cy="17" r=".8" fill="currentColor" stroke="none" />
     </>
   ),
+  expand: (
+    <>
+      <path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" />
+      <path d="m3 12 9 4.5 9-4.5" />
+      <path d="m3 16.5 9 4.5 9-4.5" />
+    </>
+  ),
 };
 
 const Icon = ({ name, size = 16, className = "" }) => (

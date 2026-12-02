@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
 
@@ -18,12 +19,20 @@ const NearbyCard = ({ user, onConnect }) => {
   const needs = (user.needs || []).slice(0, 4);
   const interests = (user.interests || []).slice(0, 5);
 
+  const profilePath = user.id ? `/users/${encodeURIComponent(user.id)}` : null;
+
   return (
     <article className="nearby-card">
       <div className="nearby-card-head">
-        <Avatar config={user.avatar} size={36} label={`${name} avatar`} />
+        {profilePath ? (
+          <Link to={profilePath} className="avatar-link" aria-label={`View ${name}'s profile`}>
+            <Avatar config={user.avatar} size={36} label={`${name} avatar`} />
+          </Link>
+        ) : (
+          <Avatar config={user.avatar} size={36} label={`${name} avatar`} />
+        )}
         <div className="nearby-card-id">
-          <h3>{name}</h3>
+          <h3>{profilePath ? <Link to={profilePath}>{name}</Link> : name}</h3>
           {user.username && <p className="nearby-handle">@{user.username}</p>}
         </div>
         <span className="contact-mode">

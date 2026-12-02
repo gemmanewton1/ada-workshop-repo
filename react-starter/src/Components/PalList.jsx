@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
 import Button from "./Button";
 import EmptyState from "./EmptyState";
@@ -10,22 +11,33 @@ const KIND_LABELS = {
 
 const nameOf = (person) => person?.displayName || person?.username || "Nearby member";
 
-const PalCard = ({ person, kind, pose, children }) => (
-  <article className="pal-card">
-    <Avatar config={person?.avatar} size={36} pose={pose} label={`${nameOf(person)} avatar`} />
-    <div className="pal-card-body">
-      <div className="pal-card-head">
-        <strong>{nameOf(person)}</strong>
-        <span className="kind-pill">{KIND_LABELS[kind] || "Pal"}</span>
+const PalCard = ({ person, kind, pose, children }) => {
+  const name = nameOf(person);
+  const profilePath = person?.id ? `/users/${encodeURIComponent(person.id)}` : null;
+
+  return (
+    <article className="pal-card">
+      {profilePath ? (
+        <Link to={profilePath} className="avatar-link" aria-label={`View ${name}'s profile`}>
+          <Avatar config={person?.avatar} size={36} pose={pose} label={`${name} avatar`} />
+        </Link>
+      ) : (
+        <Avatar config={person?.avatar} size={36} pose={pose} label={`${name} avatar`} />
+      )}
+      <div className="pal-card-body">
+        <div className="pal-card-head">
+          <strong>{profilePath ? <Link to={profilePath}>{name}</Link> : name}</strong>
+          <span className="kind-pill">{KIND_LABELS[kind] || "Pal"}</span>
+        </div>
+        <p className="rough-area">
+          <Icon name="pin" size={14} />
+          {person?.area?.label || "Area not shared"}
+        </p>
+        {children}
       </div>
-      <p className="rough-area">
-        <Icon name="pin" size={14} />
-        {person?.area?.label || "Area not shared"}
-      </p>
-      {children}
-    </div>
-  </article>
-);
+    </article>
+  );
+};
 
 const PalList = ({ requests, pals, people, contacts, currentUserId, onRespond, busyId }) => {
   const pending = requests.filter((request) => request.status === "pending");

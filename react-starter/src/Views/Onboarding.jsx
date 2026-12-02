@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { reversePlace, searchPlaces } from "../services/photon";
 import { useAuth } from "../context/AuthContext";
 import AvatarBuilder from "../Components/AvatarBuilder";
 import Button from "../Components/Button";
 import Chip from "../Components/Chip";
 import Icon from "../Components/Icon";
+import LocationAutocomplete from "../Components/LocationAutocomplete";
 import ProgressSteps from "../Components/ProgressSteps";
 import { DEFAULT_AVATAR_VALUE } from "../Components/Avatar";
 
@@ -92,6 +94,8 @@ const Onboarding = () => {
   const [area, setArea] = useState({ label: "", city: "", region: "", country: "" });
   const [precision, setPrecision] = useState("5km");
   const [precise, setPrecise] = useState(null); // transient; server re-coarsens
+  const [locationValidated, setLocationValidated] = useState(false);
+  const [validatingLocation, setValidatingLocation] = useState(false);
   const [needs, setNeeds] = useState([]);
   const [interests, setInterests] = useState("");
   const [avatar, setAvatar] = useState({ ...DEFAULT_AVATAR_VALUE });
@@ -158,32 +162,83 @@ const Onboarding = () => {
 
   const useMyLocation = () => {
     setError("");
+    setFieldError("");
     if (!navigator.geolocation) {
       setError("Location isn't available in this browser. Enter your area instead.");
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
         // Sent to the server for coarsening. Not stored exactly. Cleared after submit.
-        setPrecise({ lat: position.coords.latitude, lon: position.coords.longitude });
+        setPrecise({ lat, lon });
+        try {
+          const place = await reversePlace(lat, lon);
+          if (place) {
+            setArea({
+              label: place.label,
+              city: place.city,
+              region: place.region,
+              country: place.country,
+            });
+            setLocationValidated(true);
+            setFieldError("");
+          }
+        } catch {
+          /* user can still pick from suggestions */
+        }
       },
       () => setError("Couldn't get your location. Enter your area instead."),
       { enableHighAccuracy: false, timeout: 8000 }
     );
   };
 
-  const validateArea = () => {
-    if (!area.label.trim()) {
+  const validateArea = async () => {
+    const query = area.label.trim();
+    if (!query) {
       setFieldError("Please enter your area so people know roughly where you are.");
-      return false;
+      return null;
     }
-    setFieldError("");
-    return true;
+    if (locationValidated && (precise || precision === "hidden")) {
+      setFieldError("");
+      return { area, precise };
+    }
+
+    setValidatingLocation(true);
+    try {
+      const results = await searchPlaces(query, { limit: 3 });
+      if (!results || results.length === 0) {
+        setFieldError("We couldn't find that location. Please choose a valid place from the suggestions.");
+        return null;
+      }
+      const best = results[0];
+      const nextArea = {
+        label: best.label,
+        city: best.city,
+        region: best.region,
+        country: best.country,
+      };
+      const nextPrecise = precise || { lat: best.lat, lon: best.lon };
+      setArea(nextArea);
+      setPrecise(nextPrecise);
+      setLocationValidated(true);
+      setFieldError("");
+      return { area: nextArea, precise: nextPrecise };
+    } catch {
+      setFieldError("Couldn't verify that location right now. Please select a suggested place.");
+      return null;
+    } finally {
+      setValidatingLocation(false);
+    }
   };
 
-  const next = () => {
+  const next = async () => {
     setError("");
-    if (step === 0 && !validateArea()) return;
+    if (step === 0) {
+      const validated = await validateArea();
+      if (!validated) return;
+    }
     setStep((current) => Math.min(STEPS.length - 1, current + 1));
   };
 
@@ -198,10 +253,11 @@ const Onboarding = () => {
 
     // Pressing Enter mid-flow advances rather than submitting early.
     if (step < STEPS.length - 1) {
-      next();
+      await next();
       return;
     }
-    if (!validateArea()) {
+    const validated = await validateArea();
+    if (!validated) {
       setStarted(true);
       setStep(0);
       return;
@@ -210,15 +266,17 @@ const Onboarding = () => {
     setSaving(true);
     setError("");
     const effectiveHidden = precision === "hidden";
+    const resolvedArea = validated.area;
+    const resolvedPrecise = validated.precise;
     const payload = {
-      area,
+      area: resolvedArea,
       geo: {
         cell: "",
-        lat: effectiveHidden ? null : precise?.lat ?? null,
-        lon: effectiveHidden ? null : precise?.lon ?? null,
+        lat: effectiveHidden ? null : resolvedPrecise?.lat ?? null,
+        lon: effectiveHidden ? null : resolvedPrecise?.lon ?? null,
         precision: effectiveHidden ? "hidden" : precision,
         hidden: effectiveHidden,
-        label: area.label,
+        label: resolvedArea.label,
       },
       needs,
       interests: splitList(interests),
@@ -286,32 +344,37 @@ const Onboarding = () => {
 
             {step === 0 && (
               <>
-                <div className="field">
-                  <label htmlFor="area-label">Area / town / postcode</label>
-                  <input
-                    id="area-label"
-                    value={area.label}
-                    onChange={(event) => {
-                      setArea({ ...area, label: event.target.value });
-                      if (fieldError) setFieldError("");
-                    }}
-                    onBlur={() => {
-                      if (!area.label.trim()) validateArea();
-                    }}
-                    aria-invalid={fieldError ? "true" : undefined}
-                    aria-describedby={fieldError ? "area-error" : "area-hint"}
-                    placeholder="e.g. London, SE1"
-                    autoComplete="address-level2"
-                  />
-                  <p id="area-hint" className="field-hint">
-                    Enter a town, neighbourhood, or postcode.
-                  </p>
-                  {fieldError && (
-                    <p id="area-error" className="field-error" role="alert">
-                      {fieldError}
-                    </p>
-                  )}
-                </div>
+                <LocationAutocomplete
+                  id="area-label"
+                  label="Area / town / postcode"
+                  value={area.label}
+                  validated={locationValidated}
+                  onChangeText={(text) => {
+                    setArea({ ...area, label: text });
+                    setLocationValidated(false);
+                    setPrecise(null);
+                    if (fieldError) setFieldError("");
+                  }}
+                  onSelectPlace={(place) => {
+                    setArea({
+                      label: place.label,
+                      city: place.city,
+                      region: place.region,
+                      country: place.country,
+                    });
+                    setPrecise({ lat: place.lat, lon: place.lon });
+                    setLocationValidated(true);
+                    setFieldError("");
+                  }}
+                  onBlur={() => {
+                    if (!area.label.trim()) {
+                      setFieldError("Please enter your area so people know roughly where you are.");
+                    }
+                  }}
+                  placeholder="e.g. London, SE1"
+                  hint="Search and select a town, neighbourhood, or postcode."
+                  error={fieldError}
+                />
 
                 <details className="onboarding-details">
                   <summary>Add city, region or country (optional)</summary>
@@ -523,8 +586,12 @@ const Onboarding = () => {
               <Icon name="arrowLeft" size={16} /> Back
             </Button>
             {step < STEPS.length - 1 ? (
-              <Button onClick={next}>
-                Next <Icon name="arrowRight" size={16} />
+              <Button onClick={next} disabled={validatingLocation}>
+                {validatingLocation ? "Checking area…" : (
+                  <>
+                    Next <Icon name="arrowRight" size={16} />
+                  </>
+                )}
               </Button>
             ) : (
               <Button type="submit" disabled={saving}>

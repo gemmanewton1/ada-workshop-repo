@@ -1,15 +1,27 @@
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
+import { searchPlaces } from "../services/photon";
 import Avatar from "../Components/Avatar";
 import AvatarBuilder from "../Components/AvatarBuilder";
 import Button from "../Components/Button";
+import LocationAutocomplete from "../Components/LocationAutocomplete";
 import { DEFAULT_AVATAR_VALUE } from "../Components/Avatar";
 
 const Profile = () => {
   const { user, setUser, logout } = useAuth();
   const [displayName, setDisplayName] = useState(user?.displayName || "");
-  const [areaLabel, setAreaLabel] = useState(user?.area?.label || "");
+  const [area, setArea] = useState({
+    label: user?.area?.label || "",
+    city: user?.area?.city || "",
+    region: user?.area?.region || "",
+    country: user?.area?.country || "",
+  });
+  const [precise, setPrecise] = useState(null);
+  const [locationValidated, setLocationValidated] = useState(
+    Boolean(user?.area?.label && (user?.geo?.lat != null || user?.geo?.hidden))
+  );
+  const [areaError, setAreaError] = useState("");
   const [needs, setNeeds] = useState((user?.needs || []).join(", "));
   const [interests, setInterests] = useState((user?.interests || []).join(", "));
   const [hidden, setHidden] = useState(!!user?.geo?.hidden);
@@ -24,8 +36,53 @@ const Profile = () => {
   const save = async (event) => {
     event.preventDefault();
     setFeedback(null);
+    setAreaError("");
+
+    const trimmedArea = area.label.trim();
+    if (!trimmedArea) {
+      setAreaError("Please enter your area.");
+      return;
+    }
+
     setSaving(true);
     try {
+      let resolvedArea = area;
+      let resolvedPrecise = precise;
+      const needsValidation =
+        !locationValidated || (!hidden && resolvedPrecise == null && user?.geo?.lat == null);
+
+      if (needsValidation) {
+        try {
+          const results = await searchPlaces(trimmedArea, { limit: 3 });
+          if (!results || results.length === 0) {
+            setAreaError("We couldn't find that location. Please choose a valid place from the suggestions.");
+            setSaving(false);
+            return;
+          }
+          const best = results[0];
+          resolvedArea = {
+            label: best.label,
+            city: best.city,
+            region: best.region,
+            country: best.country,
+          };
+          resolvedPrecise = { lat: best.lat, lon: best.lon };
+          setArea(resolvedArea);
+          setPrecise(resolvedPrecise);
+          setLocationValidated(true);
+        } catch {
+          setAreaError("Couldn't verify that location right now. Please select a suggested place.");
+          setSaving(false);
+          return;
+        }
+      }
+
+      const nextPrecision = hidden
+        ? "hidden"
+        : user?.geo?.precision && user.geo.precision !== "hidden"
+          ? user.geo.precision
+          : "5km";
+
       await api.patch("/users/me", {
         displayName,
         needs: split(needs),
@@ -33,15 +90,19 @@ const Profile = () => {
         avatar,
       });
       await api.post("/users/me/area", {
-        area: { ...(user?.area || {}), label: areaLabel },
+        area: resolvedArea,
         geo: {
           ...(user?.geo || {}),
+          lat: hidden ? null : resolvedPrecise?.lat ?? user?.geo?.lat ?? null,
+          lon: hidden ? null : resolvedPrecise?.lon ?? user?.geo?.lon ?? null,
           hidden,
-          precision: hidden ? "hidden" : (user?.geo?.precision || "5km"),
+          precision: nextPrecision,
+          label: resolvedArea.label,
         },
       });
       const me = await api.get("/users/me");
       setUser(me.data);
+      setPrecise(null);
       setFeedback({ type: "success", text: "Profile saved." });
     } catch {
       setFeedback({ type: "error", text: "Couldn't save your profile. Try again." });
@@ -114,16 +175,32 @@ const Profile = () => {
             <p className="field-hint">The name people see on your posts and nearby card.</p>
           </div>
 
-          <div className="field">
-            <label htmlFor="areaLabel">Area</label>
-            <input
-              id="areaLabel"
-              value={areaLabel}
-              onChange={(event) => setAreaLabel(event.target.value)}
-              placeholder="e.g. North London"
-            />
-            <p className="field-hint">Enter a town, neighbourhood, or postcode.</p>
-          </div>
+          <LocationAutocomplete
+            id="areaLabel"
+            label="Area"
+            value={area.label}
+            validated={locationValidated}
+            onChangeText={(text) => {
+              setArea({ ...area, label: text });
+              setLocationValidated(false);
+              setPrecise(null);
+              if (areaError) setAreaError("");
+            }}
+            onSelectPlace={(place) => {
+              setArea({
+                label: place.label,
+                city: place.city,
+                region: place.region,
+                country: place.country,
+              });
+              setPrecise({ lat: place.lat, lon: place.lon });
+              setLocationValidated(true);
+              setAreaError("");
+            }}
+            placeholder="e.g. North London"
+            hint="Search and select a town, neighbourhood, or postcode."
+            error={areaError}
+          />
 
           <label className="checkbox">
             <input

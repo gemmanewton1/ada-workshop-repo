@@ -32,17 +32,19 @@ const Nearby = () => {
     setNotice("");
     setActionError("");
     const mode = user.contact?.mode;
-    if (!mode || mode === "forum_only") return;
+    if (!mode || mode === "forum_only") return false;
     const kind = mode === "penpal" ? "penpal" : "email_pal";
     try {
       await api.post("/pals/requests", { toUser: user.id, kind, message: "" });
       setNotice(`Sent a connection request to ${user.displayName}.`);
+      return true;
     } catch (err) {
       if (err?.response?.status === 409) {
         setActionError(`You already have a pending request with ${user.displayName}.`);
       } else {
         setActionError("Couldn't send request. Try again.");
       }
+      return false;
     }
   };
 

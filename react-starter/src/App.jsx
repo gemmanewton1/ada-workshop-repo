@@ -7,6 +7,7 @@ import Forums from "./Views/Forums";
 import ForumDetail from "./Views/ForumDetail";
 import Pals from "./Views/Pals";
 import Profile from "./Views/Profile";
+import UserProfile from "./Views/UserProfile";
 import NotFound from "./Views/NotFound";
 import Avatar from "./Components/Avatar";
 import BrandMark from "./Components/BrandMark";
@@ -75,6 +76,7 @@ function Shell() {
           <Route path="/forums/:id" element={user ? <ForumDetail /> : <Navigate to="/auth" replace />} />
           <Route path="/pals" element={user ? <Pals /> : <Navigate to="/auth" replace />} />
           <Route path="/profile" element={user ? <Profile /> : <Navigate to="/auth" replace />} />
+          <Route path="/users/:id" element={user ? <UserProfile /> : <Navigate to="/auth" replace />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

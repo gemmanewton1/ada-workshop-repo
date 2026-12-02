@@ -1,5 +1,6 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Onboarding from "./Onboarding";
+import { searchPlaces } from "../services/photon";
 
 // Jest 26 (react-scripts 5) can't resolve react-router-dom/axios ESM in tests.
 jest.mock("react-router-dom", () => ({ useNavigate: () => () => {} }), { virtual: true });
@@ -7,9 +8,14 @@ jest.mock("../services/api", () => ({ __esModule: true, default: { post: jest.fn
 jest.mock("../context/AuthContext", () => ({
   useAuth: () => ({ user: { displayName: "Ada" } }),
 }));
+jest.mock("../services/photon", () => ({
+  searchPlaces: jest.fn(),
+  reversePlace: jest.fn(),
+}));
 
 beforeEach(() => {
   sessionStorage.clear();
+  jest.clearAllMocks();
 });
 
 test("cover greets the signed-in user", () => {
@@ -19,7 +25,7 @@ test("cover greets the signed-in user", () => {
   expect(screen.getByRole("button", { name: /continue/i })).toBeInTheDocument();
 });
 
-test("step 1 has an accessible area field and rejects an empty area", () => {
+test("step 1 has an accessible area field and rejects an empty area", async () => {
   render(<Onboarding />);
 
   fireEvent.click(screen.getByRole("button", { name: /continue/i }));
@@ -29,10 +35,38 @@ test("step 1 has an accessible area field and rejects an empty area", () => {
 
   fireEvent.click(screen.getByRole("button", { name: /next/i }));
 
-  expect(screen.getByRole("alert")).toHaveTextContent(/please enter your area/i);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/please enter your area/i);
 });
 
-test("back keeps the area the user already typed", () => {
+test("rejects an unverified location when Photon finds no matches", async () => {
+  searchPlaces.mockResolvedValue([]);
+  render(<Onboarding />);
+
+  fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+  fireEvent.change(screen.getByLabelText(/area \/ town \/ postcode/i), {
+    target: { value: "NotARealPlace999" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /next/i }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(/couldn't find that location/i);
+  expect(screen.getByRole("heading", { name: /where are you, roughly/i })).toBeInTheDocument();
+});
+
+test("back keeps the validated area the user entered", async () => {
+  searchPlaces.mockResolvedValue([
+    {
+      id: "1",
+      primary: "London, SE1",
+      secondary: "England, United Kingdom",
+      label: "London, SE1, United Kingdom",
+      city: "London",
+      region: "England",
+      country: "United Kingdom",
+      lat: 51.503,
+      lon: -0.112,
+    },
+  ]);
+
   render(<Onboarding />);
 
   fireEvent.click(screen.getByRole("button", { name: /continue/i }));
@@ -40,7 +74,12 @@ test("back keeps the area the user already typed", () => {
     target: { value: "London, SE1" },
   });
   fireEvent.click(screen.getByRole("button", { name: /next/i }));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { name: /what would help right now/i })).toBeInTheDocument();
+  });
+
   fireEvent.click(screen.getByRole("button", { name: /back/i }));
 
-  expect(screen.getByLabelText(/area \/ town \/ postcode/i)).toHaveValue("London, SE1");
+  expect(screen.getByLabelText(/area \/ town \/ postcode/i)).toHaveValue("London, SE1, United Kingdom");
 });
