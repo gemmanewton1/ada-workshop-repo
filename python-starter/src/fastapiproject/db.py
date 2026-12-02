@@ -12,7 +12,7 @@ MONGODB_USERNAME = os.getenv("MONGODB_USERNAME")
 MONGODB_PASSWORD = os.getenv("MONGODB_PASSWORD")
 MONGODB_HOST = os.getenv("MONGODB_HOST", "localhost")
 MONGODB_PORT = os.getenv("MONGODB_PORT", "27017")
-DB_NAME = os.getenv("DB_NAME", "nearby")
+DB_NAME = os.getenv("DB_NAME", "hackathon")
 
 MONGODB_URI = os.getenv("MONGODB_URI")
 if not MONGODB_URI:

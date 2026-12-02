@@ -17,7 +17,7 @@ Config: `vercel.json` at repo root.
 4. **Network Access** → `0.0.0.0/0` for demo (tighten later).
 5. **Connect → Drivers → Python**; copy `mongodb+srv://...`. Add DB name before `?`:
 ```
-mongodb+srv://<user>:<password>@cluster0.xxxxx.mongodb.net/nearby?retryWrites=true&w=majority
+mongodb+srv://<user>:<password>@cluster0.xxxxx.mongodb.net/hackathon?retryWrites=true&w=majority
 ```
 
 ## 2. Seed demo data (optional, runs on your laptop, not Vercel)
@@ -42,8 +42,8 @@ Creates ~8 demo users, ~4 forums, sample posts, 1 pal, 1 pending request. Idempo
 Vercel → **Settings → Environment Variables**, add for **Production, Preview, Development**:
 
 ```
-MONGODB_URI=mongodb+srv://<user>:<password>@cluster0.xxxxx.mongodb.net/nearby?retryWrites=true&w=majority
-DB_NAME=nearby
+MONGODB_URI=mongodb+srv://<user>:<password>@cluster0.xxxxx.mongodb.net/hackathon?retryWrites=true&w=majority
+DB_NAME=hackathon
 MONGODB_MAX_POOL_SIZE=5
 JWT_SECRET=<random-32+>
 CORS_ORIGINS=http://localhost:3000
