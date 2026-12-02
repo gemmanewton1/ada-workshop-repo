@@ -116,11 +116,12 @@ This guide explains how to install and run the FastAPIProject on your local mach
         uvicorn fastapiproject.main:app --reload --port 8080
         ```
       - The server will start at `http://127.0.0.1:8080/`
+      - All API routes are under `/api` (for example, `/api/customers`)
 
 2. **Access the API Documentation**
    - Open your browser and go to:
-     - Swagger UI: [http://127.0.0.1:8080/docs](http://127.0.0.1:8080/docs)
-     - ReDoc: [http://127.0.0.1:8080/redoc](http://127.0.0.1:8080/redoc)
+     - Swagger UI: [http://127.0.0.1:8080/api/docs](http://127.0.0.1:8080/api/docs)
+     - ReDoc: [http://127.0.0.1:8080/api/redoc](http://127.0.0.1:8080/api/redoc)
 
 ## Running Tests
 

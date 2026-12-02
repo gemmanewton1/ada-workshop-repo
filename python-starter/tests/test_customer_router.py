@@ -33,7 +33,7 @@ async def test_create_customer(mock_get_db, mock_db):
     }
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        response = await ac.post("/customers", json=customer_data)
+        response = await ac.post("/api/customers", json=customer_data)
     assert response.status_code == 201
     data = response.json()
     assert data["firstName"] == customer_data["firstName"]
@@ -54,7 +54,7 @@ async def test_get_all_customers(mock_get_db, mock_db):
     transport = ASGITransport(app=app)
     # Send GET request to retrieve all customers
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        response = await ac.get("/customers")
+        response = await ac.get("/api/customers")
     assert response.status_code == 200  # Expect HTTP 200 OK
     data = response.json()
     assert len(data) == 2  # Should return two customers
@@ -73,7 +73,7 @@ async def test_delete_customer_success(mock_get_db, mock_db):
     transport = ASGITransport(app=app)
     # Send DELETE request for customer with id '1'
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        response = await ac.delete("/customers/507f1f77bcf86cd799439011")
+        response = await ac.delete("/api/customers/507f1f77bcf86cd799439011")
     assert response.status_code == 204  # Expect HTTP 204 No Content
 
 # Test for customer not found during deletion via DELETE /customers/{id}
@@ -88,6 +88,6 @@ async def test_delete_customer_not_found(mock_get_db, mock_db):
     transport = ASGITransport(app=app)
     # Send DELETE request for non-existent customer id '999'
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        response = await ac.delete("/customers/507f1f77bcf86cd799439011")
+        response = await ac.delete("/api/customers/507f1f77bcf86cd799439011")
     assert response.status_code == 404  # Expect HTTP 404 Not Found
     assert response.json()["detail"] == "Customer not found"  # Check error message

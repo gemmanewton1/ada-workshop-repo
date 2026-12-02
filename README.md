@@ -21,6 +21,11 @@ This repository contains 2 project starters: Javascript React for frontend and P
 #### 🗄️ Database
 - MongoDB - Flexible NoSQL database (Requires Docker or Rancher Desktop to run locally)
 
+## ☁️ Hosting
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for deploying the React + FastAPI app to
+Vercel with a free MongoDB Atlas database.
+
 ## 📚 Getting Started
 
 Click on the links below for instructions on how to run your chosen tech stack.
