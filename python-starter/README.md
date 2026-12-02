@@ -165,11 +165,14 @@ This project uses MongoDB as its database for storing and retrieving customer an
    - Start the MongoDB server locally or use a cloud-hosted MongoDB instance.
 
 2. **Configure the Connection**
-   - Create a `.env` file in your project root with:
+   - Copy the example environment file:
+     ```bash
+     cp .env.example .env
      ```
-     MONGODB_URI=mongodb://localhost:27017
-     ```
-   - Update the URI if using a remote or cloud MongoDB.
+   - The defaults match `docker-compose.yml` (user `root`, password `example`,
+     database `hackathon`). Adjust them if your local MongoDB differs.
+   - For a hosted deployment, set `MONGODB_URI` to the full connection string
+     instead of the individual settings.
 
 3. **Install Motor and python-dotenv**
    - These are listed in `requirements.txt` and should be installed with:
@@ -180,7 +183,7 @@ This project uses MongoDB as its database for storing and retrieving customer an
 ### How Data Flows
 - When you create, update, or delete a customer or product, the API endpoints interact directly with MongoDB collections.
 - All queries and updates are performed asynchronously for scalability.
-- The database name defaults to `fastapi_db` but can be changed in the code or via environment variables.
+- The database name defaults to `hackathon` but can be changed with the `DB_NAME` environment variable.
 
 ### Benefits
 - **Persistence:** Data is not lost when the server restarts.

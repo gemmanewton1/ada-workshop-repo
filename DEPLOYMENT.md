@@ -107,6 +107,7 @@ docker compose up -d
 
 # Backend (new terminal)
 cd python-starter
+cp .env.example .env   # first time only
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 cd src && uvicorn fastapiproject.main:app --reload --port 8080
