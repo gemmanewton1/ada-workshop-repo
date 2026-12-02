@@ -1,4 +1,6 @@
 import Avatar, { DEFAULT_AVATAR_VALUE } from "./Avatar";
+import Button from "./Button";
+import Icon from "./Icon";
 
 const OPTIONS = {
   skin: ["pale", "warm", "tan", "brown", "dark"],
@@ -22,31 +24,55 @@ const LABELS = {
   background: "Background",
 };
 
+const humanise = (value) => value.charAt(0).toUpperCase() + value.slice(1);
+
 const AvatarBuilder = ({ value, onChange }) => {
   const avatar = { ...DEFAULT_AVATAR_VALUE, ...(value || {}) };
 
-  const update = (key, v) => onChange({ ...avatar, [key]: v });
+  const update = (key, next) => onChange({ ...avatar, [key]: next });
+
+  const shuffle = () => {
+    const next = { ...avatar, style: "custom" };
+    Object.entries(OPTIONS).forEach(([key, options]) => {
+      next[key] = options[Math.floor(Math.random() * options.length)];
+    });
+    onChange(next);
+  };
 
   return (
     <fieldset className="avatar-builder">
       <legend>Your avatar</legend>
+
       <div className="avatar-preview">
-        <Avatar config={avatar} size={88} label="Avatar preview" />
+        <Avatar config={avatar} size={96} label="Avatar preview" />
+        <div className="avatar-preview-copy">
+          <strong>That&apos;s you.</strong>
+          <p className="form-note">A drawn face, not a photo.</p>
+          <Button variant="secondary" onClick={shuffle}>
+            <Icon name="shuffle" size={18} /> Shuffle
+          </Button>
+        </div>
       </div>
+
       <div className="avatar-controls">
-        {Object.entries(OPTIONS).map(([key, opts]) => (
+        {Object.entries(OPTIONS).map(([key, options]) => (
           <label key={key} htmlFor={`avatar-${key}`}>
             {LABELS[key]}
-            <select id={`avatar-${key}`} value={avatar[key]} onChange={(e) => update(key, e.target.value)}>
-              {opts.map((o) => (
-                <option key={o} value={o}>
-                  {o}
+            <select
+              id={`avatar-${key}`}
+              value={avatar[key]}
+              onChange={(event) => update(key, event.target.value)}
+            >
+              {options.map((option) => (
+                <option key={option} value={option}>
+                  {humanise(option)}
                 </option>
               ))}
             </select>
           </label>
         ))}
       </div>
+
       <p className="form-note">Stored as a small config; no photo; no external service.</p>
     </fieldset>
   );

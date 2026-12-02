@@ -1,57 +1,187 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import { useAuth } from "../context/AuthContext";
 import AvatarBuilder from "../Components/AvatarBuilder";
+import BrandMark from "../Components/BrandMark";
+import Button from "../Components/Button";
+import Chip from "../Components/Chip";
+import Icon from "../Components/Icon";
+import OnboardingArt from "../Components/OnboardingArt";
+import ProgressSteps from "../Components/ProgressSteps";
 import { DEFAULT_AVATAR_VALUE } from "../Components/Avatar";
 
+const STEPS = [
+  { label: "Your area" },
+  { label: "What you need" },
+  { label: "Your avatar" },
+  { label: "Connect" },
+];
+
+const TITLES = [
+  "Where are you, roughly?",
+  "What would help right now?",
+  "Pick a face that feels like you.",
+  "How would you like to connect?",
+];
+
+const HINTS = [
+  "A town or postcode is enough. We never store an exact address.",
+  "Choose anything that feels true. There are no wrong answers, and you can change this later.",
+  "A simple avatar, not a photo. Shuffle until it feels right.",
+  "Contact is only shared when you both accept. You can change this later.",
+];
+
 const PRECISIONS = [
-  { value: "1km", label: "~1 km" },
-  { value: "5km", label: "~5 km" },
-  { value: "hidden", label: "Hide from map" },
+  { value: "1km", label: "About 1 km" },
+  { value: "5km", label: "About 5 km" },
+  { value: "hidden", label: "Hide me" },
 ];
 
 const NEED_CHOICES = [
-  "listening",
-  "company",
-  "local-activity",
-  "activity-buddy",
-  "local-help",
-  "penpal",
-  "email-pal",
+  { value: "listening", label: "Someone to listen" },
+  { value: "company", label: "Company" },
+  { value: "local-activity", label: "Local activities" },
+  { value: "activity-buddy", label: "An activity buddy" },
+  { value: "local-help", label: "Local help" },
+  { value: "penpal", label: "A pen pal" },
+  { value: "email-pal", label: "An email pal" },
 ];
 
-function splitList(s) {
-  return String(s || "")
+const CONTACT_MODES = [
+  {
+    value: "forum_only",
+    label: "Forum only",
+    hint: "Post and reply in forums. No direct contact.",
+    icon: "forum",
+  },
+  {
+    value: "penpal",
+    label: "Pen pal",
+    hint: "Exchange letters once you both accept.",
+    icon: "mail",
+  },
+  {
+    value: "email_pal",
+    label: "Email pal",
+    hint: "Share email only after mutual accept.",
+    icon: "send",
+  },
+];
+
+const DRAFT_KEY = "nearby.onboarding.draft";
+
+const splitList = (value) =>
+  String(value || "")
     .split(",")
-    .map((x) => x.trim())
+    .map((item) => item.trim())
     .filter(Boolean);
-}
+
+const needLabel = (value) => NEED_CHOICES.find((item) => item.value === value)?.label || value;
+
+const Points = () => (
+  <ul className="onboarding-points">
+    <li>
+      <Icon name="pin" size={18} />
+      <span>Rough areas only — you choose how precise.</span>
+    </li>
+    <li>
+      <Icon name="lock" size={18} />
+      <span>Contact is shared only when you both opt in.</span>
+    </li>
+    <li>
+      <Icon name="users" size={18} />
+      <span>Change any of this later in your profile.</span>
+    </li>
+  </ul>
+);
 
 const Onboarding = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const headingRef = useRef(null);
+  const hydrated = useRef(false);
+
+  const [started, setStarted] = useState(false);
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
+  const [fieldError, setFieldError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const [area, setArea] = useState({ label: "", city: "", region: "", country: "" });
   const [precision, setPrecision] = useState("5km");
-  const [hidden, setHidden] = useState(false);
   const [precise, setPrecise] = useState(null); // transient; server re-coarsens
-
   const [needs, setNeeds] = useState([]);
   const [interests, setInterests] = useState("");
   const [avatar, setAvatar] = useState({ ...DEFAULT_AVATAR_VALUE });
-
   const [contactMode, setContactMode] = useState("forum_only");
   const [shareEmail, setShareEmail] = useState(false);
   const [sharePostal, setSharePostal] = useState(false);
   const [postal, setPostal] = useState("");
   const [lonelinessFocus, setLonelinessFocus] = useState(["youth", "elderly"]);
 
-  const steps = ["Area", "Needs", "Avatar", "Contact"];
+  // Restore a draft once, so Back and refreshes never lose answers.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft.area) setArea((current) => ({ ...current, ...draft.area }));
+      if (draft.precision) setPrecision(draft.precision);
+      if (Array.isArray(draft.needs)) setNeeds(draft.needs);
+      if (typeof draft.interests === "string") setInterests(draft.interests);
+      if (draft.avatar) setAvatar({ ...DEFAULT_AVATAR_VALUE, ...draft.avatar });
+      if (draft.contactMode) setContactMode(draft.contactMode);
+      if (typeof draft.shareEmail === "boolean") setShareEmail(draft.shareEmail);
+      if (typeof draft.sharePostal === "boolean") setSharePostal(draft.sharePostal);
+      if (typeof draft.postal === "string") setPostal(draft.postal);
+      if (Array.isArray(draft.lonelinessFocus)) setLonelinessFocus(draft.lonelinessFocus);
+    } catch {
+      /* ignore malformed drafts */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const toggleNeed = (n) =>
-    setNeeds((prev) => (prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n]));
+  // Persist answers, but never the transient exact coordinates.
+  useEffect(() => {
+    if (!hydrated.current) {
+      hydrated.current = true;
+      return;
+    }
+    try {
+      sessionStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          area,
+          precision,
+          needs,
+          interests,
+          avatar,
+          contactMode,
+          shareEmail,
+          sharePostal,
+          postal,
+          lonelinessFocus,
+        })
+      );
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [area, precision, needs, interests, avatar, contactMode, shareEmail, sharePostal, postal, lonelinessFocus]);
+
+  useEffect(() => {
+    if (started) headingRef.current?.focus();
+  }, [started, step]);
+
+  const toggleNeed = (value) =>
+    setNeeds((current) =>
+      current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
+    );
+
+  const toggleFocus = (value) =>
+    setLonelinessFocus((current) =>
+      current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
+    );
 
   const useMyLocation = () => {
     setError("");
@@ -60,20 +190,53 @@ const Onboarding = () => {
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        // Sent to server for coarsening. Not stored exactly. Cleared after submit.
-        setPrecise({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+      (position) => {
+        // Sent to the server for coarsening. Not stored exactly. Cleared after submit.
+        setPrecise({ lat: position.coords.latitude, lon: position.coords.longitude });
       },
-      () => setError("Couldn't get location. Enter your area instead."),
+      () => setError("Couldn't get your location. Enter your area instead."),
       { enableHighAccuracy: false, timeout: 8000 }
     );
   };
 
-  const submit = async (e) => {
-    e.preventDefault();
+  const validateArea = () => {
+    if (!area.label.trim()) {
+      setFieldError("Please enter your area so people know roughly where you are.");
+      return false;
+    }
+    setFieldError("");
+    return true;
+  };
+
+  const next = () => {
+    setError("");
+    if (step === 0 && !validateArea()) return;
+    setStep((current) => Math.min(STEPS.length - 1, current + 1));
+  };
+
+  const back = () => {
+    setError("");
+    if (step === 0) setStarted(false);
+    else setStep((current) => current - 1);
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+
+    // Pressing Enter mid-flow advances rather than submitting early.
+    if (step < STEPS.length - 1) {
+      next();
+      return;
+    }
+    if (!validateArea()) {
+      setStarted(true);
+      setStep(0);
+      return;
+    }
+
     setSaving(true);
     setError("");
-    const effectiveHidden = hidden || precision === "hidden";
+    const effectiveHidden = precision === "hidden";
     const payload = {
       area,
       geo: {
@@ -95,145 +258,361 @@ const Onboarding = () => {
         postal: contactMode === "penpal" && sharePostal ? postal : "",
       },
     };
+
     try {
       await api.post("/onboarding", payload);
       setPrecise(null); // don't keep exact location
+      try {
+        sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* ignore storage errors */
+      }
       navigate("/nearby");
-    } catch (err) {
-      setError("Couldn't save. Please try again.");
+    } catch {
+      setError("Couldn't save your answers. Please check your connection and try again.");
     } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <form className="onboarding" onSubmit={submit} noValidate>
-      <h1>Welcome. Let's find your people.</h1>
-      <p className="lede">A calm way to find roughly-local people, communities, and pen/email pals. Rough location only.</p>
-
-      <ol className="stepper" aria-label="Onboarding steps">
-        {steps.map((s, i) => (
-          <li key={s} aria-current={i === step ? "step" : undefined} className={i === step ? "active" : ""}>
-            {s}
-          </li>
-        ))}
-      </ol>
-
-      {error && <p role="alert" className="form-error">{error}</p>}
-
-      {step === 0 && (
-        <fieldset>
-          <legend>1. Your area</legend>
-          <label htmlFor="area-label">Area / town / postcode</label>
-          <input id="area-label" value={area.label} onChange={(e) => setArea({ ...area, label: e.target.value })}
-            onBlur={(e) => { if (!e.target.value.trim()) setError("Please enter your area."); }}
-            required placeholder="e.g. London, SE1" />
-          {error === "Please enter your area." && <p className="form-error">Please enter your area.</p>}
-
-          <label htmlFor="city">City (optional)</label>
-          <input id="city" value={area.city} onChange={(e) => setArea({ ...area, city: e.target.value })} />
-
-          <label htmlFor="region">Region (optional)</label>
-          <input id="region" value={area.region} onChange={(e) => setArea({ ...area, region: e.target.value })} />
-
-          <label htmlFor="country">Country (optional)</label>
-          <input id="country" value={area.country} onChange={(e) => setArea({ ...area, country: e.target.value })} />
-
-          <label htmlFor="precision">Location precision</label>
-          <select id="precision" value={precision} onChange={(e) => setPrecision(e.target.value)} disabled={hidden}>
-            {PRECISIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-
-          <label className="checkbox">
-            <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
-            Hide me from the map
-          </label>
-
-          <button type="button" onClick={useMyLocation}>Use my location (roughly)</button>
-          <p className="form-note">
-            {precise ? "Got a rough location; it will be coarsened." : "Optional. We never store your exact address."}
+  if (!started) {
+    return (
+      <section className="onboarding onboarding--cover" aria-labelledby="onboarding-title">
+        <div className="onboarding-brand">
+          <div className="onboarding-art">
+            <OnboardingArt />
+          </div>
+          <p className="eyebrow">A calmer way to find people</p>
+          <h1 id="onboarding-title">
+            Hello{user?.displayName ? `, ${user.displayName}` : ""}. Let&apos;s find your people.
+          </h1>
+          <p className="lede">
+            Nearby connects you with roughly-local people, low-pressure communities, and pen pals.
+            No exact location, no in-app chat.
           </p>
-        </fieldset>
-      )}
+          <Points />
+        </div>
 
-      {step === 1 && (
-        <fieldset>
-          <legend>2. What you need + interests</legend>
-          <div className="chips" role="group" aria-label="What you need">
-            {NEED_CHOICES.map((n) => (
-              <label key={n} className="chip chip-toggle">
-                <input type="checkbox" checked={needs.includes(n)} onChange={() => toggleNeed(n)} /> {n}
-              </label>
-            ))}
+        <div className="onboarding-panel">
+          <div className="onboarding-card">
+            <p className="eyebrow">Welcome</p>
+            <h2>Two minutes, a few questions.</h2>
+            <p>
+              We&apos;ll ask where you roughly are, what would help, and how you&apos;d like to
+              connect. You can skip anything you&apos;re unsure about.
+            </p>
+            <Button onClick={() => setStarted(true)}>
+              Get started <Icon name="arrowRight" size={18} />
+            </Button>
+            <p className="form-note">Everything can be changed later in your profile.</p>
           </div>
-          <label htmlFor="interests">Interests (comma separated)</label>
-          <input id="interests" value={interests} onChange={(e) => setInterests(e.target.value)}
-            placeholder="gardening, reading, walking, music" />
+        </div>
+      </section>
+    );
+  }
 
-          <fieldset className="focus">
-            <legend>Who this is for</legend>
-            <label className="checkbox"><input type="checkbox" checked={lonelinessFocus.includes("youth")}
-              onChange={(e) => setLonelinessFocus((p) => e.target.checked ? [...new Set([...p, "youth"])] : p.filter((x) => x !== "youth"))} /> Youth</label>
-            <label className="checkbox"><input type="checkbox" checked={lonelinessFocus.includes("elderly")}
-              onChange={(e) => setLonelinessFocus((p) => e.target.checked ? [...new Set([...p, "elderly"])] : p.filter((x) => x !== "elderly"))} /> Elderly</label>
-          </fieldset>
-        </fieldset>
-      )}
+  return (
+    <form className="onboarding onboarding--steps" onSubmit={submit} noValidate aria-labelledby="step-title">
+      <aside className="onboarding-brand">
+        <BrandMark size={40} />
+        <p className="eyebrow">Nearby</p>
+        <h2>A few small questions.</h2>
+        <p className="lede">
+          Honest answers make better matches. Nothing here is permanent, and you can skip what
+          doesn&apos;t fit.
+        </p>
+        <Points />
+      </aside>
 
-      {step === 2 && (
-        <fieldset>
-          <legend>3. Your avatar</legend>
-          <AvatarBuilder value={avatar} onChange={setAvatar} />
-        </fieldset>
-      )}
+      <div className="onboarding-panel">
+        <div className="onboarding-card">
+          <ProgressSteps current={step} total={STEPS.length} label={STEPS[step].label} />
+          <p className="sr-only" aria-live="polite">
+            Step {step + 1} of {STEPS.length}: {STEPS[step].label}
+          </p>
 
-      {step === 3 && (
-        <fieldset>
-          <legend>4. Contact preferences</legend>
-          <label htmlFor="contact-mode">How you'd like to connect</label>
-          <select id="contact-mode" value={contactMode} onChange={(e) => setContactMode(e.target.value)}>
-            <option value="forum_only">Forum only</option>
-            <option value="penpal">Pen pal (mutual consent)</option>
-            <option value="email_pal">Email pal (mutual consent)</option>
-          </select>
+          <div className="step" key={step}>
+            <h1 id="step-title" className="step-title" ref={headingRef} tabIndex={-1}>
+              {TITLES[step]}
+            </h1>
+            <p className="step-hint">{HINTS[step]}</p>
 
-          {contactMode === "email_pal" && (
-            <label className="checkbox"><input type="checkbox" checked={shareEmail} onChange={(e) => setShareEmail(e.target.checked)} />
-              Share my email only with mutually-accepted email pals</label>
+            {step === 0 && (
+              <>
+                <div className="field">
+                  <label htmlFor="area-label">Area / town / postcode</label>
+                  <input
+                    id="area-label"
+                    value={area.label}
+                    onChange={(event) => {
+                      setArea({ ...area, label: event.target.value });
+                      if (fieldError) setFieldError("");
+                    }}
+                    onBlur={() => {
+                      if (!area.label.trim()) validateArea();
+                    }}
+                    aria-invalid={fieldError ? "true" : undefined}
+                    aria-describedby={fieldError ? "area-error" : "area-hint"}
+                    placeholder="e.g. London, SE1"
+                    autoComplete="address-level2"
+                  />
+                  <p id="area-hint" className="field-hint">
+                    A town or postcode is enough. We never store an exact address.
+                  </p>
+                  {fieldError && (
+                    <p id="area-error" className="field-error" role="alert">
+                      {fieldError}
+                    </p>
+                  )}
+                </div>
+
+                <details className="onboarding-details">
+                  <summary>Add city, region or country (optional)</summary>
+                  <div className="field-grid">
+                    <div className="field">
+                      <label htmlFor="area-city">City</label>
+                      <input
+                        id="area-city"
+                        value={area.city}
+                        onChange={(event) => setArea({ ...area, city: event.target.value })}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="area-region">Region</label>
+                      <input
+                        id="area-region"
+                        value={area.region}
+                        onChange={(event) => setArea({ ...area, region: event.target.value })}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="area-country">Country</label>
+                      <input
+                        id="area-country"
+                        value={area.country}
+                        onChange={(event) => setArea({ ...area, country: event.target.value })}
+                      />
+                    </div>
+                  </div>
+                </details>
+
+                <fieldset className="field-set">
+                  <legend>How precise should your area be?</legend>
+                  <div className="segmented" role="radiogroup" aria-label="Location precision">
+                    {PRECISIONS.map((option) => {
+                      const active = precision === option.value;
+                      return (
+                        <label
+                          key={option.value}
+                          className={`segmented-option${active ? " is-active" : ""}`}
+                        >
+                          <input
+                            type="radio"
+                            name="precision"
+                            value={option.value}
+                            checked={active}
+                            onChange={() => setPrecision(option.value)}
+                          />
+                          <span>{option.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="form-note">Rough areas only. Exact coordinates are never stored.</p>
+                </fieldset>
+
+                <div className="inline-action">
+                  <Button variant="secondary" onClick={useMyLocation}>
+                    <Icon name="pin" size={18} /> Use my approximate location
+                  </Button>
+                  <p className="form-note">
+                    {precise
+                      ? "Location captured — it will be coarsened before saving."
+                      : "Optional. Nothing is stored exactly."}
+                  </p>
+                </div>
+              </>
+            )}
+
+            {step === 1 && (
+              <>
+                <div className="field">
+                  <span className="field-label">What would help right now?</span>
+                  <div className="chips" role="group" aria-label="What you need">
+                    {NEED_CHOICES.map((option) => (
+                      <Chip
+                        key={option.value}
+                        checked={needs.includes(option.value)}
+                        onChange={() => toggleNeed(option.value)}
+                      >
+                        {option.label}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="interests">
+                    Things you enjoy <span className="field-optional">(optional)</span>
+                  </label>
+                  <input
+                    id="interests"
+                    value={interests}
+                    onChange={(event) => setInterests(event.target.value)}
+                    placeholder="gardening, reading, walking, music"
+                  />
+                  <p className="field-hint">
+                    Separate with commas. Shared interests make starting easier.
+                  </p>
+                </div>
+
+                <fieldset className="field-set">
+                  <legend>Who would you like to meet?</legend>
+                  <div className="chips">
+                    <Chip
+                      checked={lonelinessFocus.includes("youth")}
+                      onChange={() => toggleFocus("youth")}
+                    >
+                      Younger people
+                    </Chip>
+                    <Chip
+                      checked={lonelinessFocus.includes("elderly")}
+                      onChange={() => toggleFocus("elderly")}
+                    >
+                      Older people
+                    </Chip>
+                  </div>
+                  <p className="form-note">Leave both selected to meet everyone.</p>
+                </fieldset>
+              </>
+            )}
+
+            {step === 2 && (
+              <>
+                <AvatarBuilder value={avatar} onChange={setAvatar} />
+                <p className="form-note">
+                  Not a photo — just a friendly face. You can change it anytime.
+                </p>
+              </>
+            )}
+
+            {step === 3 && (
+              <>
+                <fieldset className="field-set">
+                  <legend>How would you like to connect?</legend>
+                  <div className="contact-modes">
+                    {CONTACT_MODES.map((mode) => {
+                      const active = contactMode === mode.value;
+                      return (
+                        <label
+                          key={mode.value}
+                          className={`contact-mode-card${active ? " is-active" : ""}`}
+                        >
+                          <input
+                            type="radio"
+                            name="contact-mode"
+                            value={mode.value}
+                            checked={active}
+                            onChange={() => setContactMode(mode.value)}
+                          />
+                          <Icon name={mode.icon} />
+                          <span className="contact-mode-copy">
+                            <strong>{mode.label}</strong>
+                            <span>{mode.hint}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                {contactMode === "email_pal" && (
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={shareEmail}
+                      onChange={(event) => setShareEmail(event.target.checked)}
+                    />
+                    Share my email only with mutually-accepted email pals
+                  </label>
+                )}
+
+                {contactMode === "penpal" && (
+                  <>
+                    <label className="checkbox">
+                      <input
+                        type="checkbox"
+                        checked={sharePostal}
+                        onChange={(event) => setSharePostal(event.target.checked)}
+                      />
+                      Share my postal address only with mutually-accepted pen pals
+                    </label>
+                    {sharePostal && (
+                      <div className="field">
+                        <label htmlFor="postal">Postal address</label>
+                        <input
+                          id="postal"
+                          value={postal}
+                          onChange={(event) => setPostal(event.target.value)}
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+
+                <div className="notice">
+                  <Icon name="lock" size={18} />
+                  <p>
+                    <strong>Demo only.</strong> No real safeguarding, age verification, or
+                    moderation yet. No in-app chat. Contact is revealed only on mutual accept and
+                    opt-in.
+                  </p>
+                </div>
+
+                <div className="review">
+                  <h3>Does this look right?</h3>
+                  <dl className="review-list">
+                    <dt>Area</dt>
+                    <dd>{area.label || "—"}</dd>
+                    <dt>Visibility</dt>
+                    <dd>
+                      {precision === "hidden"
+                        ? "Hidden from the map"
+                        : `About ${precision === "1km" ? "1 km" : "5 km"}`}
+                    </dd>
+                    <dt>Looking for</dt>
+                    <dd>{needs.map(needLabel).join(", ") || "—"}</dd>
+                    <dt>Interests</dt>
+                    <dd>{splitList(interests).join(", ") || "—"}</dd>
+                    <dt>Connect</dt>
+                    <dd>{CONTACT_MODES.find((mode) => mode.value === contactMode)?.label}</dd>
+                  </dl>
+                </div>
+              </>
+            )}
+          </div>
+
+          {error && (
+            <p role="alert" className="alert error">
+              {error}
+            </p>
           )}
-          {contactMode === "penpal" && (
-            <>
-              <label className="checkbox"><input type="checkbox" checked={sharePostal} onChange={(e) => setSharePostal(e.target.checked)} />
-                Share my postal address only with mutually-accepted pen pals</label>
-              {sharePostal && (
-                <label htmlFor="postal">Postal address
-                  <input id="postal" value={postal} onChange={(e) => setPostal(e.target.value)} /></label>
-              )}
-            </>
-          )}
 
-          <div className="safeguarding">
-            <strong>Demo only.</strong> No real safeguarding, age verification, or moderation in this MVP.
-            No in-app chat. Contact is revealed only on mutual accept + opt-in.
+          <div className="step-actions">
+            <Button variant="ghost" onClick={back}>
+              <Icon name="arrowLeft" size={18} /> Back
+            </Button>
+            {step < STEPS.length - 1 ? (
+              <Button onClick={next}>
+                Next <Icon name="arrowRight" size={18} />
+              </Button>
+            ) : (
+              <Button type="submit" disabled={saving}>
+                {saving ? "Joining…" : "Join Nearby"}
+              </Button>
+            )}
           </div>
-
-          <div className="review">
-            <h3>Review</h3>
-            <p>Area: {area.label || "—"}</p>
-            <p>Needs: {needs.join(", ") || "—"}</p>
-            <p>Interests: {splitList(interests).join(", ") || "—"}</p>
-            <p>Contact: {contactMode}</p>
-          </div>
-        </fieldset>
-      )}
-
-      <div className="step-actions">
-        {step > 0 && <button type="button" onClick={() => setStep(step - 1)}>Back</button>}
-        {step < steps.length - 1 ? (
-          <button type="button" onClick={() => setStep(step + 1)}>Next</button>
-        ) : (
-          <button type="submit" disabled={saving}>{saving ? "Saving…" : "Join"}</button>
-        )}
+        </div>
       </div>
     </form>
   );

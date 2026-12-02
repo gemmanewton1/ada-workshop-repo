@@ -8,27 +8,64 @@ import ForumDetail from "./Views/ForumDetail";
 import Pals from "./Views/Pals";
 import Profile from "./Views/Profile";
 import NotFound from "./Views/NotFound";
+import Avatar from "./Components/Avatar";
+import BrandMark from "./Components/BrandMark";
 import "./App.css";
+
+function Header({ user }) {
+  return (
+    <header className="app-header">
+      <div className="header-inner">
+        <Link to="/" className="brand" aria-label="Nearby home">
+          <BrandMark />
+          <span className="brand-name">Nearby</span>
+        </Link>
+
+        {user ? (
+          <>
+            <nav className="main-nav" aria-label="Main">
+              <NavLink to="/nearby">Nearby</NavLink>
+              <NavLink to="/forums">Forums</NavLink>
+              <NavLink to="/pals">Pals</NavLink>
+              <NavLink to="/profile">Profile</NavLink>
+            </nav>
+            <NavLink
+              to="/profile"
+              className="user-chip"
+              aria-label={`Your profile, ${user.displayName}`}
+            >
+              <Avatar config={user.avatar} size={30} label={`${user.displayName} avatar`} />
+              <span className="user-chip-name">{user.displayName}</span>
+            </NavLink>
+          </>
+        ) : (
+          <nav className="main-nav" aria-label="Account">
+            <NavLink to="/auth">Log in</NavLink>
+          </nav>
+        )}
+      </div>
+    </header>
+  );
+}
 
 function Shell() {
   const { user, loading } = useAuth();
 
-  if (loading) return <p className="loader" aria-live="polite">Loading…</p>;
+  if (loading) {
+    return (
+      <div className="app-loading">
+        <BrandMark size={46} />
+        <p className="loader" aria-live="polite">Loading…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="app-header">
-        <Link to="/" className="brand">Nearby</Link>
-        <nav aria-label="Main">
-          <NavLink to="/nearby">Nearby</NavLink>
-          <NavLink to="/forums">Forums</NavLink>
-          <NavLink to="/pals">Pals</NavLink>
-          <NavLink to="/profile">Profile</NavLink>
-        </nav>
-      </header>
+      <Header user={user} />
 
-      <main id="main">
+      <main id="main" className="app-main">
         <Routes>
           <Route path="/" element={<Navigate to={user ? "/nearby" : "/auth"} replace />} />
           <Route path="/auth" element={user ? <Navigate to="/nearby" replace /> : <Auth />} />
@@ -42,8 +79,11 @@ function Shell() {
         </Routes>
       </main>
 
-      <footer>
-        Demo only. Rough location. No real safeguarding. No in-app chat. Free Vercel + Atlas.
+      <footer className="app-footer">
+        <p>
+          Nearby is a demo. We show rough areas only, never exact locations. No in-app chat;
+          contact is shared only with mutual consent.
+        </p>
       </footer>
     </div>
   );
