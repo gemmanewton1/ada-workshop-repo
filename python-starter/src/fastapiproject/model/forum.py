@@ -46,6 +46,7 @@ class Post(BaseModel):
     updatedAt: str = ""
     deleted: bool = False
     authorName: str = ""
+    authorUsername: str = ""
     authorAvatar: Optional[dict] = None
 
 
