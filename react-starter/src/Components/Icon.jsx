@@ -78,7 +78,7 @@ const ICONS = {
   ),
 };
 
-const Icon = ({ name, size = 20, className = "" }) => (
+const Icon = ({ name, size = 16, className = "" }) => (
   <svg
     className={`icon${className ? ` ${className}` : ""}`}
     width={size}
@@ -86,7 +86,7 @@ const Icon = ({ name, size = 20, className = "" }) => (
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="1.8"
+    strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"

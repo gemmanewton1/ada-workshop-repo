@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
-import NearbyMap from "../Components/NearbyMap";
+import Loading from "../Components/Loading";
 import NearbyList from "../Components/NearbyList";
+import NearbyMap from "../Components/NearbyMap";
+import PageHeader from "../Components/PageHeader";
+import SegmentedControl from "../Components/SegmentedControl";
+
+const VIEW_OPTIONS = [
+  { value: "map", label: "Map", icon: "map" },
+  { value: "list", label: "List", icon: "list" },
+];
 
 const Nearby = () => {
   const [users, setUsers] = useState([]);
@@ -9,6 +17,7 @@ const Nearby = () => {
   const [error, setError] = useState("");
   const [view, setView] = useState("map"); // map | list
   const [notice, setNotice] = useState("");
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -21,28 +30,52 @@ const Nearby = () => {
 
   const onConnect = async (user) => {
     setNotice("");
+    setActionError("");
+    const mode = user.contact?.mode;
+    if (!mode || mode === "forum_only") return;
+    const kind = mode === "penpal" ? "penpal" : "email_pal";
     try {
-      await api.post("/pals/requests", { toUser: user.id, kind: "email_pal", message: "" });
+      await api.post("/pals/requests", { toUser: user.id, kind, message: "" });
       setNotice(`Sent a connection request to ${user.displayName}.`);
-    } catch {
-      setNotice("Couldn't send request. Try again.");
+    } catch (err) {
+      if (err?.response?.status === 409) {
+        setActionError(`You already have a pending request with ${user.displayName}.`);
+      } else {
+        setActionError("Couldn't send request. Try again.");
+      }
     }
   };
 
   return (
     <section className="view">
-      <h1>Nearby</h1>
-      <p className="lede">Roughly-local people. No exact location. No real-time tracking.</p>
+      <PageHeader eyebrow="Around you" title="Nearby">
+        People near your area.
+      </PageHeader>
 
-      <div className="view-toggle" role="group" aria-label="View">
-        <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>Rough map</button>
-        <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
+      <div className="view-toolbar">
+        <SegmentedControl
+          label="Choose a view"
+          name="nearby-view"
+          value={view}
+          onChange={setView}
+          options={VIEW_OPTIONS}
+        />
+        {!loading && !error && (
+          <p className="result-meta">
+            {users.length} {users.length === 1 ? "person" : "people"} nearby
+          </p>
+        )}
       </div>
 
       {notice && <p role="status" className="alert success">{notice}</p>}
-      {error && <p role="alert" className="alert error">{error}</p>}
-      {loading ? <p className="loader" aria-live="polite">Loading…</p> : (
-        view === "map" ? <NearbyMap users={users} onConnect={onConnect} /> : <NearbyList users={users} onConnect={onConnect} />
+      {(error || actionError) && <p role="alert" className="alert error">{error || actionError}</p>}
+
+      {loading ? (
+        <Loading label="Looking around you…" />
+      ) : view === "map" ? (
+        <NearbyMap users={users} onConnect={onConnect} />
+      ) : (
+        <NearbyList users={users} onConnect={onConnect} />
       )}
     </section>
   );

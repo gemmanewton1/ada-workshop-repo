@@ -1,8 +1,13 @@
 import NearbyCard from "./NearbyCard";
+import EmptyState from "./EmptyState";
 
 const NearbyList = ({ users, onConnect }) => {
   if (!users || users.length === 0) {
-    return <p className="empty">No one nearby yet. Try a wider area or check back later.</p>;
+    return (
+      <EmptyState icon="users" title="No one nearby yet">
+        Try a wider area, or check back a little later.
+      </EmptyState>
+    );
   }
   return (
     <div className="nearby-list">

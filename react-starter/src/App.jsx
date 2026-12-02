@@ -34,7 +34,7 @@ function Header({ user }) {
               className="user-chip"
               aria-label={`Your profile, ${user.displayName}`}
             >
-              <Avatar config={user.avatar} size={30} label={`${user.displayName} avatar`} />
+              <Avatar config={user.avatar} size={22} label={`${user.displayName} avatar`} />
               <span className="user-chip-name">{user.displayName}</span>
             </NavLink>
           </>
@@ -54,7 +54,7 @@ function Shell() {
   if (loading) {
     return (
       <div className="app-loading">
-        <BrandMark size={46} />
+        <BrandMark size={28} />
         <p className="loader" aria-live="polite">Loading…</p>
       </div>
     );
@@ -80,10 +80,7 @@ function Shell() {
       </main>
 
       <footer className="app-footer">
-        <p>
-          Nearby is a demo. We show rough areas only, never exact locations. No in-app chat;
-          contact is shared only with mutual consent.
-        </p>
+        <p>Nearby</p>
       </footer>
     </div>
   );

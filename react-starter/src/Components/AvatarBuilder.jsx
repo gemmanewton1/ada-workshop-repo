@@ -44,12 +44,12 @@ const AvatarBuilder = ({ value, onChange }) => {
       <legend>Your avatar</legend>
 
       <div className="avatar-preview">
-        <Avatar config={avatar} size={96} label="Avatar preview" />
+        <Avatar config={avatar} size={64} label="Avatar preview" />
         <div className="avatar-preview-copy">
-          <strong>That&apos;s you.</strong>
-          <p className="form-note">A drawn face, not a photo.</p>
+          <strong>Avatar preview</strong>
+          <p className="form-note">No photo required.</p>
           <Button variant="secondary" onClick={shuffle}>
-            <Icon name="shuffle" size={18} /> Shuffle
+            <Icon name="shuffle" size={16} /> Shuffle
           </Button>
         </div>
       </div>
@@ -72,8 +72,6 @@ const AvatarBuilder = ({ value, onChange }) => {
           </label>
         ))}
       </div>
-
-      <p className="form-note">Stored as a small config; no photo; no external service.</p>
     </fieldset>
   );
 };

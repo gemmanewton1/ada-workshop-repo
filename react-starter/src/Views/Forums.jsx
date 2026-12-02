@@ -1,12 +1,24 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+import Button from "../Components/Button";
 import ForumList from "../Components/ForumList";
+import Icon from "../Components/Icon";
+import Loading from "../Components/Loading";
+import PageHeader from "../Components/PageHeader";
+import SegmentedControl from "../Components/SegmentedControl";
+
+const KIND_OPTIONS = [
+  { value: "", label: "All" },
+  { value: "local", label: "Local" },
+  { value: "topic", label: "Topic" },
+];
 
 const Forums = () => {
   const [forums, setForums] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [createError, setCreateError] = useState("");
   const [kind, setKind] = useState("");
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
@@ -30,11 +42,22 @@ const Forums = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [kind]);
 
-  const createForum = async (e) => {
-    e.preventDefault();
-    const form = new FormData(e.target);
+  const onSearch = (event) => {
+    event.preventDefault();
+    load();
+  };
+
+  const createForum = async (event) => {
+    event.preventDefault();
+    const formEl = event.target;
+    const form = new FormData(formEl);
     const name = String(form.get("name") || "").trim();
-    if (!name) return;
+    if (!name) {
+      setCreateError("Enter a forum name.");
+      return;
+    }
+
+    setCreateError("");
     try {
       await api.post("/forums", {
         name,
@@ -43,43 +66,100 @@ const Forums = () => {
         topic: String(form.get("topic") || ""),
         description: String(form.get("description") || ""),
       });
-      e.target.reset();
+      formEl.reset();
       await load();
     } catch {
-      setError("Couldn't create forum.");
+      setCreateError("Couldn't create forum. Check the name and try again.");
     }
   };
 
   return (
     <section className="view">
-      <h1>Forums</h1>
-      <p className="lede">Local communities + topic forums. No in-app chat; just posts.</p>
+      <PageHeader eyebrow="Communities" title="Forums">
+        Local groups and topic discussions.
+      </PageHeader>
 
-      <div className="toolbar">
-        <label htmlFor="forum-kind">Type</label>
-        <select id="forum-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-          <option value="">All</option>
-          <option value="local">Local</option>
-          <option value="topic">Topic</option>
-        </select>
-        <label htmlFor="forum-search">Area</label>
-        <input id="forum-search" value={search} onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); load(); } }} />
-        <button type="button" onClick={load}>Search</button>
+      <div className="filter-bar">
+        <SegmentedControl
+          label="Forum type"
+          name="forum-kind"
+          value={kind}
+          onChange={setKind}
+          options={KIND_OPTIONS}
+        />
+
+        <form className="search-form" onSubmit={onSearch} role="search">
+          <label className="sr-only" htmlFor="forum-search">Search forums by area</label>
+          <span className="search-icon" aria-hidden="true"><Icon name="search" size={16} /></span>
+          <input
+            id="forum-search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by area"
+          />
+          <Button type="submit" variant="secondary">Search</Button>
+        </form>
       </div>
 
       {error && <p role="alert" className="alert error">{error}</p>}
-      {loading ? <p className="loader">Loading…</p> : <ForumList forums={forums} onSelect={(f) => navigate(`/forums/${f.id || f.slug}`)} />}
+
+      {loading ? (
+        <Loading label="Gathering forums…" />
+      ) : (
+        <>
+          <p className="result-meta">
+            {forums.length} {forums.length === 1 ? "forum" : "forums"}
+            {search ? ` matching “${search}”` : ""}
+          </p>
+          <ForumList
+            forums={forums}
+            onSelect={(forum) => navigate(`/forums/${forum.id || forum.slug}`)}
+          />
+        </>
+      )}
 
       <details className="create-forum">
-        <summary>Create a forum</summary>
-        <form onSubmit={createForum}>
-          <label>Name<input name="name" required /></label>
-          <label>Type<select name="kind"><option value="topic">Topic</option><option value="local">Local</option></select></label>
-          <label>Area label<input name="areaLabel" /></label>
-          <label>Topic<input name="topic" /></label>
-          <label>Description<input name="description" /></label>
-          <button type="submit">Create</button>
+        <summary>
+          <Icon name="spark" size={16} />
+          Start a forum
+        </summary>
+
+        <form className="form-card" onSubmit={createForum} noValidate>
+          <p className="form-note">Give it a clear name. You can add an area for local groups.</p>
+
+          {createError && <p role="alert" className="alert error">{createError}</p>}
+
+          <div className="field-grid">
+            <div className="field">
+              <label htmlFor="forum-name">Name</label>
+              <input id="forum-name" name="name" required maxLength={120} />
+            </div>
+
+            <div className="field">
+              <label htmlFor="forum-kind-create">Type</label>
+              <select id="forum-kind-create" name="kind" defaultValue="topic">
+                <option value="topic">Topic</option>
+                <option value="local">Local</option>
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="forum-area">Area label</label>
+              <input id="forum-area" name="areaLabel" placeholder="e.g. North London" />
+            </div>
+
+            <div className="field">
+              <label htmlFor="forum-topic">Topic</label>
+              <input id="forum-topic" name="topic" placeholder="e.g. Walking" />
+            </div>
+          </div>
+
+          <div className="field">
+            <label htmlFor="forum-description">Description</label>
+            <textarea id="forum-description" name="description" rows={3} />
+          </div>
+
+          <Button type="submit">Create forum</Button>
         </form>
       </details>
     </section>

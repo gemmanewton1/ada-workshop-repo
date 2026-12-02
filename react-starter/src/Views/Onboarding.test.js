@@ -16,13 +16,13 @@ test("cover greets the signed-in user", () => {
   render(<Onboarding />);
 
   expect(screen.getByRole("heading", { name: /hello, ada/i })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /get started/i })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /continue/i })).toBeInTheDocument();
 });
 
 test("step 1 has an accessible area field and rejects an empty area", () => {
   render(<Onboarding />);
 
-  fireEvent.click(screen.getByRole("button", { name: /get started/i }));
+  fireEvent.click(screen.getByRole("button", { name: /continue/i }));
 
   expect(screen.getByRole("heading", { name: /where are you, roughly/i })).toBeInTheDocument();
   expect(screen.getByLabelText(/area \/ town \/ postcode/i)).toBeInTheDocument();
@@ -35,7 +35,7 @@ test("step 1 has an accessible area field and rejects an empty area", () => {
 test("back keeps the area the user already typed", () => {
   render(<Onboarding />);
 
-  fireEvent.click(screen.getByRole("button", { name: /get started/i }));
+  fireEvent.click(screen.getByRole("button", { name: /continue/i }));
   fireEvent.change(screen.getByLabelText(/area \/ town \/ postcode/i), {
     target: { value: "London, SE1" },
   });

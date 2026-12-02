@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import NearbyList from "./NearbyList";
@@ -17,8 +17,12 @@ const NearbyMap = ({ users, onConnect }) => {
   const elRef = useRef(null);
   const mapRef = useRef(null);
 
-  const mappable = (users || []).filter(
-    (u) => !u.geo?.hidden && u.geo?.lat != null && u.geo?.lon != null
+  const mappable = useMemo(
+    () =>
+      (users || []).filter(
+        (u) => !u.geo?.hidden && u.geo?.lat != null && u.geo?.lon != null
+      ),
+    [users]
   );
 
   useEffect(() => {
@@ -38,19 +42,38 @@ const NearbyMap = ({ users, onConnect }) => {
       if (layer instanceof L.Marker || layer instanceof L.CircleMarker) map.removeLayer(layer);
     });
 
+    const styles = getComputedStyle(document.documentElement);
+    const strokeColor = styles.getPropertyValue("--accent").trim() || "currentColor";
+    const fillColor = styles.getPropertyValue("--accent-ink").trim() || strokeColor;
+
     const points = [];
     for (const u of mappable) {
       const [lat, lon] = jitter(u.id || u.username, u.geo.cell, u.geo.lat, u.geo.lon);
       points.push([lat, lon]);
+      const name = u.displayName || u.username || "Nearby member";
+      const area = u.area?.label || u.geo?.label || "Rough area hidden";
+
       L.circleMarker([lat, lon], {
-        radius: 10,
-        color: "#1e40af",
-        fillColor: "#93c5fd",
-        fillOpacity: 0.8,
+        radius: 8,
+        color: strokeColor,
+        fillColor,
+        fillOpacity: 0.72,
         weight: 2,
-        title: u.displayName,
+        title: name,
       })
-        .bindPopup(`<strong>${u.displayName}</strong><br/>${u.area?.label || ""}`)
+        .bindPopup(() => {
+          const el = document.createElement("div");
+          el.className = "nearby-popup";
+
+          const strong = document.createElement("strong");
+          strong.textContent = name;
+
+          const detail = document.createElement("span");
+          detail.textContent = area;
+
+          el.append(strong, detail);
+          return el;
+        })
         .addTo(map);
     }
 
@@ -74,8 +97,14 @@ const NearbyMap = ({ users, onConnect }) => {
 
   return (
     <section className="nearby-map-section" aria-label="Rough nearby map">
-      <div className="nearby-map" ref={elRef} role="application" aria-label="Approximate map" />
-      <p className="form-note">Pins are coarse and jittered. Not exact. No live tracking.</p>
+      <div className="map-frame">
+        <div className="nearby-map" ref={elRef} role="application" aria-label="Approximate map" />
+        <p className="map-legend">
+          <span className="map-legend-dot" aria-hidden="true" />
+          Approximate area
+        </p>
+      </div>
+      <p className="form-note">Map pins show approximate areas only.</p>
       {/* Always provide a list fallback. */}
       <NearbyList users={users} onConnect={onConnect} />
     </section>

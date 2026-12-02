@@ -3,11 +3,9 @@ import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import AvatarBuilder from "../Components/AvatarBuilder";
-import BrandMark from "../Components/BrandMark";
 import Button from "../Components/Button";
 import Chip from "../Components/Chip";
 import Icon from "../Components/Icon";
-import OnboardingArt from "../Components/OnboardingArt";
 import ProgressSteps from "../Components/ProgressSteps";
 import { DEFAULT_AVATAR_VALUE } from "../Components/Avatar";
 
@@ -26,10 +24,10 @@ const TITLES = [
 ];
 
 const HINTS = [
-  "A town or postcode is enough. We never store an exact address.",
-  "Choose anything that feels true. There are no wrong answers, and you can change this later.",
-  "A simple avatar, not a photo. Shuffle until it feels right.",
-  "Contact is only shared when you both accept. You can change this later.",
+  "Share a general area so people nearby can find you.",
+  "Pick anything that applies. You can skip optional fields.",
+  "Choose a simple avatar instead of a photo.",
+  "Choose whether to stay in forums or connect directly.",
 ];
 
 const PRECISIONS = [
@@ -79,23 +77,6 @@ const splitList = (value) =>
 
 const needLabel = (value) => NEED_CHOICES.find((item) => item.value === value)?.label || value;
 
-const Points = () => (
-  <ul className="onboarding-points">
-    <li>
-      <Icon name="pin" size={18} />
-      <span>Rough areas only — you choose how precise.</span>
-    </li>
-    <li>
-      <Icon name="lock" size={18} />
-      <span>Contact is shared only when you both opt in.</span>
-    </li>
-    <li>
-      <Icon name="users" size={18} />
-      <span>Change any of this later in your profile.</span>
-    </li>
-  </ul>
-);
-
 const Onboarding = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -118,7 +99,6 @@ const Onboarding = () => {
   const [shareEmail, setShareEmail] = useState(false);
   const [sharePostal, setSharePostal] = useState(false);
   const [postal, setPostal] = useState("");
-  const [lonelinessFocus, setLonelinessFocus] = useState(["youth", "elderly"]);
 
   // Restore a draft once, so Back and refreshes never lose answers.
   useEffect(() => {
@@ -135,7 +115,6 @@ const Onboarding = () => {
       if (typeof draft.shareEmail === "boolean") setShareEmail(draft.shareEmail);
       if (typeof draft.sharePostal === "boolean") setSharePostal(draft.sharePostal);
       if (typeof draft.postal === "string") setPostal(draft.postal);
-      if (Array.isArray(draft.lonelinessFocus)) setLonelinessFocus(draft.lonelinessFocus);
     } catch {
       /* ignore malformed drafts */
     }
@@ -161,13 +140,12 @@ const Onboarding = () => {
           shareEmail,
           sharePostal,
           postal,
-          lonelinessFocus,
         })
       );
     } catch {
       /* ignore storage errors */
     }
-  }, [area, precision, needs, interests, avatar, contactMode, shareEmail, sharePostal, postal, lonelinessFocus]);
+  }, [area, precision, needs, interests, avatar, contactMode, shareEmail, sharePostal, postal]);
 
   useEffect(() => {
     if (started) headingRef.current?.focus();
@@ -175,11 +153,6 @@ const Onboarding = () => {
 
   const toggleNeed = (value) =>
     setNeeds((current) =>
-      current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
-    );
-
-  const toggleFocus = (value) =>
-    setLonelinessFocus((current) =>
       current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
     );
 
@@ -250,7 +223,6 @@ const Onboarding = () => {
       needs,
       interests: splitList(interests),
       avatar,
-      lonelinessFocus,
       contact: {
         mode: contactMode,
         shareEmail: contactMode === "email_pal" ? shareEmail : false,
@@ -278,33 +250,20 @@ const Onboarding = () => {
   if (!started) {
     return (
       <section className="onboarding onboarding--cover" aria-labelledby="onboarding-title">
-        <div className="onboarding-brand">
-          <div className="onboarding-art">
-            <OnboardingArt />
-          </div>
-          <p className="eyebrow">A calmer way to find people</p>
+        <div className="onboarding-card">
+          <p className="eyebrow">Profile setup</p>
           <h1 id="onboarding-title">
-            Hello{user?.displayName ? `, ${user.displayName}` : ""}. Let&apos;s find your people.
+            Hello{user?.displayName ? `, ${user.displayName}` : ""}. Let&apos;s set up your profile.
           </h1>
           <p className="lede">
-            Nearby connects you with roughly-local people, low-pressure communities, and pen pals.
-            No exact location, no in-app chat.
+            Share your general area, what you&apos;re looking for, and how you&apos;d like to
+            connect. You can skip optional details and update your area, interests, or avatar later
+            in Profile.
           </p>
-          <Points />
-        </div>
-
-        <div className="onboarding-panel">
-          <div className="onboarding-card">
-            <p className="eyebrow">Welcome</p>
-            <h2>Two minutes, a few questions.</h2>
-            <p>
-              We&apos;ll ask where you roughly are, what would help, and how you&apos;d like to
-              connect. You can skip anything you&apos;re unsure about.
-            </p>
+          <div className="onboarding-cover-actions">
             <Button onClick={() => setStarted(true)}>
-              Get started <Icon name="arrowRight" size={18} />
+              Continue <Icon name="arrowRight" size={16} />
             </Button>
-            <p className="form-note">Everything can be changed later in your profile.</p>
           </div>
         </div>
       </section>
@@ -313,17 +272,6 @@ const Onboarding = () => {
 
   return (
     <form className="onboarding onboarding--steps" onSubmit={submit} noValidate aria-labelledby="step-title">
-      <aside className="onboarding-brand">
-        <BrandMark size={40} />
-        <p className="eyebrow">Nearby</p>
-        <h2>A few small questions.</h2>
-        <p className="lede">
-          Honest answers make better matches. Nothing here is permanent, and you can skip what
-          doesn&apos;t fit.
-        </p>
-        <Points />
-      </aside>
-
       <div className="onboarding-panel">
         <div className="onboarding-card">
           <ProgressSteps current={step} total={STEPS.length} label={STEPS[step].label} />
@@ -357,7 +305,7 @@ const Onboarding = () => {
                     autoComplete="address-level2"
                   />
                   <p id="area-hint" className="field-hint">
-                    A town or postcode is enough. We never store an exact address.
+                    Enter a town, neighbourhood, or postcode.
                   </p>
                   {fieldError && (
                     <p id="area-error" className="field-error" role="alert">
@@ -418,18 +366,16 @@ const Onboarding = () => {
                       );
                     })}
                   </div>
-                  <p className="form-note">Rough areas only. Exact coordinates are never stored.</p>
+                  <p className="form-note">Only an approximate area is saved.</p>
                 </fieldset>
 
                 <div className="inline-action">
                   <Button variant="secondary" onClick={useMyLocation}>
-                    <Icon name="pin" size={18} /> Use my approximate location
+                    <Icon name="pin" size={16} /> Use my approximate location
                   </Button>
-                  <p className="form-note">
-                    {precise
-                      ? "Location captured — it will be coarsened before saving."
-                      : "Optional. Nothing is stored exactly."}
-                  </p>
+                  {precise && (
+                    <p className="form-note">Approximate area ready.</p>
+                  )}
                 </div>
               </>
             )}
@@ -465,35 +411,11 @@ const Onboarding = () => {
                     Separate with commas. Shared interests make starting easier.
                   </p>
                 </div>
-
-                <fieldset className="field-set">
-                  <legend>Who would you like to meet?</legend>
-                  <div className="chips">
-                    <Chip
-                      checked={lonelinessFocus.includes("youth")}
-                      onChange={() => toggleFocus("youth")}
-                    >
-                      Younger people
-                    </Chip>
-                    <Chip
-                      checked={lonelinessFocus.includes("elderly")}
-                      onChange={() => toggleFocus("elderly")}
-                    >
-                      Older people
-                    </Chip>
-                  </div>
-                  <p className="form-note">Leave both selected to meet everyone.</p>
-                </fieldset>
               </>
             )}
 
             {step === 2 && (
-              <>
-                <AvatarBuilder value={avatar} onChange={setAvatar} />
-                <p className="form-note">
-                  Not a photo — just a friendly face. You can change it anytime.
-                </p>
-              </>
+              <AvatarBuilder value={avatar} onChange={setAvatar} />
             )}
 
             {step === 3 && (
@@ -561,11 +483,10 @@ const Onboarding = () => {
                 )}
 
                 <div className="notice">
-                  <Icon name="lock" size={18} />
+                  <Icon name="lock" size={16} />
                   <p>
-                    <strong>Demo only.</strong> No real safeguarding, age verification, or
-                    moderation yet. No in-app chat. Contact is revealed only on mutual accept and
-                    opt-in.
+                    Your email or postal address is only shared with pals when you both choose to
+                    share it.
                   </p>
                 </div>
 
@@ -577,7 +498,7 @@ const Onboarding = () => {
                     <dt>Visibility</dt>
                     <dd>
                       {precision === "hidden"
-                        ? "Hidden from the map"
+                        ? "Hidden from Nearby"
                         : `About ${precision === "1km" ? "1 km" : "5 km"}`}
                     </dd>
                     <dt>Looking for</dt>
@@ -600,11 +521,11 @@ const Onboarding = () => {
 
           <div className="step-actions">
             <Button variant="ghost" onClick={back}>
-              <Icon name="arrowLeft" size={18} /> Back
+              <Icon name="arrowLeft" size={16} /> Back
             </Button>
             {step < STEPS.length - 1 ? (
               <Button onClick={next}>
-                Next <Icon name="arrowRight" size={18} />
+                Next <Icon name="arrowRight" size={16} />
               </Button>
             ) : (
               <Button type="submit" disabled={saving}>
