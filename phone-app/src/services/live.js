@@ -13,6 +13,7 @@
 // If the website can't be reached the phone app just carries on in demo mode.
 // =====================================================================
 import axios from "axios";
+import { toWebTags, fromWebTags, sharedLanguages } from "../data/languages";
 
 // Developer override (handy for testing): localStorage "ada-live-api" = "https://nearby-ada.vercel.app/api"
 const override = (() => { try { return localStorage.getItem("ada-live-api") || ""; } catch { return ""; } })();
@@ -84,6 +85,7 @@ export const ensureBridge = async (u, { fresh = false } = {}) => {
         const r = await live.post("/auth/login", { username, password });
         const s = { token: r.data.token, liveId: r.data.user.id, username };
         saveSession(id, s);
+        syncLanguages(u, s, r.data.user.interests).catch(() => {});
         return s;
       } catch (e) {
         if (e?.response?.status !== 401) throw e;
@@ -94,7 +96,7 @@ export const ensureBridge = async (u, { fresh = false } = {}) => {
           displayName: u.displayName || u.username,
           area: { label: u.area?.label || "" },
           avatar: { ...(u.avatar || {}), style: "custom" },
-          interests: (u.interests || []).map((i) => i.replace(/^\S+\s/, "")),
+          interests: [...(u.interests || []).map((i) => i.replace(/^\S+\s/, "")), ...toWebTags(u.languages)],
           contact: { mode: "direct_message", allowForums: true, allowDm: true, allowPalRequests: true },
         });
         const s = { token: r.data.token, liveId: r.data.user.id, username };
@@ -107,6 +109,20 @@ export const ensureBridge = async (u, { fresh = false } = {}) => {
     throw new Error("Couldn't connect your account to the website.");
   })();
   try { return await pending[id]; } finally { delete pending[id]; }
+};
+
+// Keep the website account's "Speaks ..." tags in step with the phone user's languages
+const syncLanguages = async (u, s, current = []) => {
+  const others = (current || []).filter((i) => !/^Speaks /.test(i));
+  const want = [...others, ...toWebTags(u.languages)];
+  if (JSON.stringify(want) === JSON.stringify(current)) return;
+  await live.patch("/users/me", { interests: want }, { headers: { Authorization: `Bearer ${s.token}` } });
+};
+export const refreshBridgeLanguages = async (u) => {
+  const s = await ensureBridge(u);
+  if (!s) return;
+  const me = await live.get("/auth/me", { headers: { Authorization: `Bearer ${s.token}` } });
+  await syncLanguages(u, s, me.data.interests);
 };
 
 // A request as the phone user's website account (re-logs in once if the token ran out)
@@ -158,7 +174,10 @@ export const liveDeletePost = (me, postId) => asUser(me, { method: "delete", url
 // ---------- people, pals and direct messages ----------
 // The website's server sends ids as "_id"; give everything a plain "id" too
 const withPlainId = (x) => ({ ...x, id: x.id || x._id });
-const mapUser = (u) => ({ ...u, _id: webId(u.id), id: webId(u.id), fromWebsite: true, fromPhone: isPhoneAccount(u.username) });
+const mapUser = (u) => ({
+  ...u, _id: webId(u.id), id: webId(u.id), fromWebsite: true, fromPhone: isPhoneAccount(u.username),
+  languages: fromWebTags(u.interests), interests: (u.interests || []).filter((i) => !/^Speaks /.test(i)),
+});
 const userCache = {};
 export const liveUser = async (id) => {
   const rid = realId(id);
@@ -188,8 +207,10 @@ export const liveCircle = async (me) => {
     pals: pals.map((p) => ({ ...p, other: users[otherOf(p)], lastMessage: lastBy[otherOf(p)] || null })).filter((p) => p.other),
     incoming: requests.filter((r) => r.status === "pending" && r.toUser === s.liveId).map((r) => ({ ...r, other: users[r.fromUser] })).filter((r) => r.other),
     sent: requests.filter((r) => r.status === "pending" && r.fromUser === s.liveId).map((r) => ({ ...r, other: users[r.toUser] })).filter((r) => r.other),
+    // Only website members who speak one of your languages (they add it as "Speaks ..." on their profile)
     people: people
       .filter((p) => p.id !== s.liveId && !linked.has(p.id) && !waiting.has(p.id))
+      .filter((p) => sharedLanguages(fromWebTags(p.interests), me.languages || []).length > 0)
       .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""))) // newest members first
       .map(mapUser),
   };

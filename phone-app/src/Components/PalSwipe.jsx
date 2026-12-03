@@ -4,6 +4,7 @@ import { INTERESTS } from "../data/interests";
 import SwipeDeck from "./SwipeDeck";
 import ProfilePic from "./ProfilePic";
 import VerifiedBadge from "./VerifiedBadge";
+import Speaks from "./Speaks";
 
 const KEY = "ada-swipe-filters";
 const PREFERS = { written: "✉️ Prefers written letters", digital: "💬 Prefers chatting in the app", both: "✉️💬 Happy with either" };
@@ -95,6 +96,7 @@ const PalSwipe = ({ user, onRequested }) => {
         </div>
         <div className="pal-card-sub">{p.ageBand ? `Age ${p.ageBand}` : ""}{p.area?.label ? ` · ${p.area.label}` : ""}</div>
         <div className="pal-card-prefers">{PREFERS[p.prefers] || PREFERS.both}</div>
+        <Speaks langs={p.languages} mine={user.languages || []} />
         {p.bio && <p className="pal-card-bio">{p.bio}</p>}
         <div className="chips">
           {(p.interests || []).map((i) => (
@@ -109,6 +111,7 @@ const PalSwipe = ({ user, onRequested }) => {
     <div className="pal-swipe">
       <p className="ios-footnote page-sub">
         Swipe right 💌 to send a pen-pal request, left to skip. Or use the big buttons.
+        Everyone here speaks at least one of your languages.
         {teen && " You'll only see people aged 13–17."}
       </p>
 

@@ -77,10 +77,25 @@ const PROFILE_EXTRAS = {
   "persona-sara": [I("Parenting", "Cooking"), "digital"],
   "persona-priya": [I("Puzzles", "Films"), "digital"],
 };
+// Languages each demo member speaks (pen pals must share at least one)
+const DEMO_LANGUAGES = {
+  "demo-margaret": ["en"], "demo-george": ["en", "yo"], "demo-sunita": ["en", "gu", "hi"], "demo-tom": ["en"],
+  "demo-brian": ["en"], "demo-amira": ["en", "ar"], "demo-josh": ["en"], "demo-lily": ["en", "fr"],
+  "demo-pat": ["en", "ga"], "demo-harold": ["en", "cy"], "demo-rosa": ["en", "es"], "demo-kwame": ["en", "tw"],
+  "demo-mei": ["zh", "en"], "demo-zara": ["en", "so"], "demo-ollie": ["en"], "demo-noor": ["en", "ur", "pa"],
+  "demo-wiktor": ["pl"], "demo-ana": ["ro", "it"],
+  "persona-julia": ["en"], "persona-rishi": ["en"], "persona-darren": ["en"], "persona-ella": ["en"],
+  "persona-sara": ["en"], "persona-priya": ["en"], admin: ["en"],
+};
 const applyExtras = (users) => users.forEach((u) => {
   const x = PROFILE_EXTRAS[u._id];
   if (x && !u.interests) { [u.interests, u.prefers] = x; }
+  if (!u.languages && DEMO_LANGUAGES[u._id]) u.languages = DEMO_LANGUAGES[u._id];
 });
+const sharesLanguage = (a, b) => {
+  const la = a?.languages || [], lb = b?.languages || [];
+  return la.some((x) => lb.includes(x));
+};
 
 // ---------- starter data ----------
 const av = (skin, hair, hairColor, background, accessory = "none") => ({
@@ -110,6 +125,12 @@ function swipeBots() {
     person("demo-mei", "Mei L.", "mei_l", 22, "Manchester",
       "Uni student a long way from home. Bubble tea and board games.", av("pale", "long", "black", "purple"),
       { interests: I("Gaming", "Art", "Travel"), prefers: "digital" }),
+    person("demo-wiktor", "Wiktor N.", "wiktor_n", 71, "Nottingham",
+      "Retired engineer from Kraków. I'd love someone to talk to in Polish.", av("pale", "short", "gray", "blue", "glasses"),
+      { interests: I("Puzzles", "Football", "Music"), prefers: "written" }),
+    person("demo-ana", "Ana P.", "ana_p", 38, "Leicester",
+      "Nurse, mum of two, missing home. Vorbesc română!", av("tan", "long", "brown", "purple"),
+      { interests: I("Cooking", "Walking", "Parenting"), prefers: "digital" }),
     person("demo-zara", "Zara H.", "zara_h", 17, "Leeds",
       "Year 12, doing A-level art. Postcards are my love language 💌", av("brown", "curly", "black", "orange"),
       { interests: I("Art", "Music", "Crafts"), prefers: "written" }),
@@ -297,7 +318,8 @@ const migrate = (db) => {
   if (!db) return db;
   if (!db.messages) db.messages = [];
   if (!db.flags) db.flags = [];
-  if (!db.users.some((u) => u._id === "demo-pat")) db.users.push(...swipeBots());
+  const have = new Set(db.users.map((u) => u._id));
+  db.users.push(...swipeBots().filter((u) => !have.has(u._id)));
   applyExtras(db.users);
   if (!db.letters) {
     db.pals.forEach((p) => { if (p.kind === "penpal" || p.kind === "email_pal") p.kind = "digital"; });
@@ -350,6 +372,7 @@ const publicUser = (u) => ({
   ageGroup: ageGroup(u.dateOfBirth), ageVerified: !!u.ageVerified, isDemo: !!u.isDemo, createdAt: u.createdAt,
   isGuest: !!u.isGuest, isPersona: !!u.isPersona, personaTag: u.personaTag || "", isAnonymous: !!u.isAnonymous, isAdaGuest: !!u.isAdaGuest,
   interests: u.interests || [], prefers: u.prefers || "both", ageBand: ageBandFor(ageFromDob(u.dateOfBirth)),
+  languages: u.languages || [],
 });
 // What you see about yourself (includes your own DOB and email)
 const selfUser = (u) => ({
@@ -561,6 +584,17 @@ route("patch", "/users/me", (db, { headers, body }) => {
   });
   if ("photo" in body) user.photo = body.photo || null;
   if (body.area) user.area = { label: String(body.area.label || body.area) };
+  if (Array.isArray(body.languages)) {
+    const langs = [...new Set(body.languages.map(String))].slice(0, 12);
+    if (!langs.length) fail(422, "Choose at least one language you speak.");
+    user.languages = langs;
+    // Pending requests with people who don't share a language are dropped
+    db.palRequests.forEach((r) => {
+      if (r.status !== "pending" || (r.fromUser !== user._id && r.toUser !== user._id)) return;
+      const other = db.users.find((u) => u._id === (r.fromUser === user._id ? r.toUser : r.fromUser));
+      if (other && !sharesLanguage(user, other)) { r.status = "declined"; r.updatedAt = now(); }
+    });
+  }
   if (body.dateOfBirth !== undefined) {
     if (user.ageVerified) fail(400, "Your date of birth is locked because your age is verified.");
     const age = ageFromDob(body.dateOfBirth);
@@ -591,9 +625,11 @@ route("get", "/users/nearby", (db, { headers, query }) => {
     if (r.status === "pending" && r.fromUser === me._id) linked.add(r.toUser);
     if (r.status === "pending" && r.toUser === me._id) linked.add(r.fromUser);
   });
+  // Only people who speak at least one of the same languages
+  if (!(me.languages || []).length) return { data: [] };
   const list = db.users.filter(
     (u) => u._id !== me._id && !u.isAdmin && !u.banned && !u.isAnonymous && !linked.has(u._id) && !isBlocked(db, me._id, u._id)
-      && canConnect(mine, ageGroup(u.dateOfBirth))
+      && canConnect(mine, ageGroup(u.dateOfBirth)) && sharesLanguage(me, u)
   );
   // Swipe filters: age range, written/digital, interests (exact ages stay on the server)
   const q = query || {};
@@ -610,7 +646,12 @@ route("get", "/users/nearby", (db, { headers, query }) => {
     .map((u) => ({ u, shared: likes.filter((x) => (u.interests || []).includes(x)) }))
     .filter((x) => !likes.length || x.shared.length > 0)
     .sort((a, b) => b.shared.length - a.shared.length);
-  return { data: out.map(({ u, shared }) => ({ ...publicUser(u), sharedInterests: shared })) };
+  return {
+    data: out.map(({ u, shared }) => ({
+      ...publicUser(u), sharedInterests: shared,
+      sharedLanguages: (u.languages || []).filter((l) => (me.languages || []).includes(l)),
+    })),
+  };
 });
 
 route("get", "/users/:id", (db, { params }) => {
@@ -764,6 +805,7 @@ route("post", "/pals/requests", (db, { headers, body }) => {
   if (!canConnect(ageGroup(me.dateOfBirth), ageGroup(to.dateOfBirth))) {
     fail(403, "For safety, pen pals have to be in the same age group.");
   }
+  if (!sharesLanguage(me, to)) fail(403, "You can only be pen pals with people who speak one of your languages.");
   const dup = db.palRequests.some((r) => r.status === "pending"
     && ((r.fromUser === me._id && r.toUser === to._id) || (r.fromUser === to._id && r.toUser === me._id)));
   if (dup) fail(409, "There's already a request between you two.");
@@ -793,6 +835,9 @@ route("patch", "/pals/requests/:id", (db, { params, headers, body }) => {
   if (body.status === "accepted") {
     if (!from || !canConnect(ageGroup(me.dateOfBirth), ageGroup(from.dateOfBirth))) {
       fail(403, "For safety, pen pals have to be in the same age group.");
+    }
+    if ((me.languages || []).length && !sharesLanguage(me, from)) {
+      fail(403, "You don't share a language with this person, so you can't be pen pals.");
     }
     db.pals.push({ _id: newId(), userA: r.fromUser, userB: r.toUser, kind: r.kind, createdAt: now() });
   }

@@ -31,6 +31,8 @@ Computers that open `/phone` are sent to the website, unless you add `?view=phon
 ## Try it
 - **Log in as Ada:** quick guest account to test everything.
 - **Log in as** a PA persona (Julia, Rishi, Darren, Ella, Sara, Priya) or **Admin** (demo password `pass`, local only).
+- **Languages:** the first time you open Pals it asks which languages you speak fluently. You're only paired with
+  pen pals (and website members) who share at least one of them. Change it in Settings > Languages I speak.
 - Features: Call map of DBS-checked professionals, Forums + Ada Group Chat, written/digital pen pals with a letter
   flight tracker, Swipe to match pen pals, Advice articles + recipe swiper, swear filter with strikes, admin reports,
   teen safe mode, age check, dyslexia font and narrator voice.

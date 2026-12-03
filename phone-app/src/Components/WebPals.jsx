@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { liveCircle, liveRespond, liveSendRequest, realId } from "../services/live";
+import { liveCircle, liveRespond, liveSendRequest, realId, refreshBridgeLanguages } from "../services/live";
+import Speaks from "./Speaks";
 import { errorMessage } from "../services/api";
 import ProfilePic from "./ProfilePic";
 
@@ -29,7 +30,7 @@ const WebPals = ({ user }) => {
 
   useEffect(() => {
     if (teen || user.isAnonymous) return undefined;
-    load();
+    refreshBridgeLanguages(user).catch(() => {}).finally(load);
     const t = setInterval(load, 8000);
     return () => clearInterval(t);
   }, [load, teen, user.isAnonymous]);
@@ -54,7 +55,9 @@ const WebPals = ({ user }) => {
         </p></div>
       ) : (
         <>
-          <p className="ios-footnote page-sub">People on the Nearby website. Messages here show on the website too.</p>
+          <p className="ios-footnote page-sub">
+            People on the Nearby website who speak one of your languages. Messages here show on the website too.
+          </p>
           {error && <div className="alert error" role="alert">{error}</div>}
           <ul className="ios-list">
             {circle.incoming.map((r) => (
@@ -95,7 +98,9 @@ const WebPals = ({ user }) => {
               </li>
             ))}
             {circle.incoming.length + circle.pals.length + circle.sent.length === 0 && (
-              <li className="ios-list-row"><div className="ios-list-text"><div className="ios-list-subtitle">No website pals yet. Add someone below.</div></div></li>
+              <li className="ios-list-row"><div className="ios-list-text"><div className="ios-list-subtitle">
+                {circle.people.length ? "No website pals yet. Add someone below." : "No website members share your languages yet. They'll show here once they add \"Speaks …\" to their profile on the website."}
+              </div></div></li>
             )}
           </ul>
           {circle.people.length > 0 && (
@@ -108,6 +113,7 @@ const WebPals = ({ user }) => {
                     <div className="ios-list-text">
                       <div className="ios-list-title">{p.displayName} {fromTag(p)}</div>
                       <div className="ios-list-subtitle">{[p.area?.city || p.area?.label?.split(",")[0], (p.interests || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ") || "Nearby member"}</div>
+                      <Speaks langs={p.languages} mine={user.languages || []} />
                     </div>
                     <button type="button" className="small-btn" disabled={busy === p.id}
                       onClick={() => act(p.id, () => liveSendRequest(user, p.id, `Hi! I'm ${user.displayName} on the Ada phone app. Fancy a chat?`))}

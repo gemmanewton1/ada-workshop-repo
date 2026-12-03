@@ -13,6 +13,8 @@ import MembersOnly from "../Components/MembersOnly";
 import { letterSummary } from "../services/letters";
 import PalSwipe from "../Components/PalSwipe";
 import WebPals from "../Components/WebPals";
+import LanguageAsk from "../Components/LanguageAsk";
+import Speaks from "../Components/Speaks";
 
 // Two kinds of pen pal: chat in the app, or real letters through the post
 const KIND_LABEL = {
@@ -143,6 +145,16 @@ const Pals = () => {
     pals: pals.filter((x) => (id === "written") === isWritten(x)).length,
     asks: incoming.filter((x) => (id === "written") === isWritten(x)).length,
   });
+
+  // First time: ask which languages they speak (pen pals must share one)
+  if (!user.isAdmin && !(user.languages || []).length) {
+    return (
+      <div>
+        <h1>Pals</h1>
+        <LanguageAsk />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -313,6 +325,7 @@ const Pals = () => {
                         {p.ageVerified && <VerifiedBadge kind="age" size={17} />}
                       </div>
                       <div className="ios-list-subtitle">@{p.username}{p.area?.label ? ` · ${p.area.label}` : ""}</div>
+                      <Speaks langs={p.languages} mine={user.languages || []} />
                       {p.bio && <div className="request-message">{p.bio}</div>}
                     </div>
                     <button type="button" className="small-btn" disabled={busy === p.id} onClick={() => sendRequest(p, view)}

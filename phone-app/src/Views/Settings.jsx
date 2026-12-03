@@ -7,6 +7,8 @@ import { resetDemoData } from "../services/demoBackend";
 import { useAuth } from "../context/AuthContext";
 import ProfilePic from "../Components/ProfilePic";
 import VerifiedBadge from "../Components/VerifiedBadge";
+import LanguagePicker from "../Components/LanguagePicker";
+import { languageLabel } from "../data/languages";
 
 const COUNT_LABELS = {
   users: "Users",
@@ -29,7 +31,14 @@ const REASON_LABELS = {
 
 const Settings = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, saveProfile } = useAuth();
+  const [editLangs, setEditLangs] = useState(false);
+  const [langSaving, setLangSaving] = useState(false);
+  const [langError, setLangError] = useState("");
+  const saveLangs = async (languages) => {
+    setLangSaving(true);
+    try { await saveProfile({ languages }); setEditLangs(false); } catch (err) { setLangError(errorMessage(err)); } finally { setLangSaving(false); }
+  };
 
   // ----- Text size -----
   const [textSize, setTextSize] = useState(getTextSize());
@@ -139,6 +148,29 @@ const Settings = () => {
           <p className="ios-footnote settings-note">Makes all the writing in the app bigger or smaller.</p>
         </div>
       </section>
+
+      {/* ===== Languages ===== */}
+      {user && !user.isAnonymous && (
+        <section className="ios-section">
+          <h3 className="ios-section-header">Languages I speak</h3>
+          <div className="card">
+            {langError && <div className="alert error" role="alert">{langError}</div>}
+            {editLangs ? (
+              <LanguagePicker initial={user.languages || []} onSave={saveLangs} saving={langSaving} onCancel={() => setEditLangs(false)} />
+            ) : (
+              <>
+                <div className="chips">
+                  {(user.languages || []).length
+                    ? user.languages.map((l) => <span key={l} className="chip">{languageLabel(l)}</span>)
+                    : <span className="ios-footnote">Not chosen yet</span>}
+                </div>
+                <p className="ios-footnote settings-note">You're only paired with pen pals who speak at least one of these.</p>
+                <button type="button" className="secondary-btn wide-btn" onClick={() => setEditLangs(true)}>🗣️ Change languages</button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ===== Accessibility ===== */}
       <section className="ios-section">
