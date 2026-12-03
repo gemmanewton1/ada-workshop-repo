@@ -16,7 +16,6 @@
     },
     "phone": {
       "root": "phone-app/",
-      "framework": null,
       "installCommand": "npm install",
       "buildCommand": "npm run build:vercel",
       "outputDirectory": "build",
