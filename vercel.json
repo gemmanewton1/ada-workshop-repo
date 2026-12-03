@@ -1,0 +1,60 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "frontend": {
+      "root": "react-starter/"
+    },
+    "backend": {
+      "root": "python-starter/",
+      "framework": "fastapi",
+      "entrypoint": "main:app",
+      "functions": {
+        "main.py": {
+          "excludeFiles": "{tests/**,**/__pycache__/**,**/*.pyc,venv/**,.env}"
+        }
+      }
+    },
+    "phone": {
+      "root": "phone-app/",
+      "installCommand": "npm install",
+      "buildCommand": "npm run build:vercel",
+      "outputDirectory": "build",
+      "rewrites": [
+        {
+          "source": "/phone",
+          "destination": "/phone/index.html"
+        },
+        {
+          "source": "/phone/(.*)",
+          "destination": "/phone/index.html"
+        }
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/phone",
+      "destination": {
+        "service": "phone"
+      }
+    },
+    {
+      "source": "/phone/(.*)",
+      "destination": {
+        "service": "phone"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}

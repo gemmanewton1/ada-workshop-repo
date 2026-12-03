@@ -10,16 +10,22 @@ node_modules
 
 # production
 /build
+react-starter/build
 
 # misc
 .DS_Store
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+
+# environment files (keep the example)
+.env
+.env.*
+!.env.example
+
 venv
 __pycache__
 
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# local working notes (persistent context, never committed)
+/.project-notes/

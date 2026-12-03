@@ -1,14 +1,12 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import EmptyState from "../Components/EmptyState";
 
-const NotFound = () => {
-  const navigate = useNavigate();
-  return (
-    <div>
-      <h1>404 – Page Not Found</h1>
-      <p>Oops, looks like this page doesn't exist.</p>
-      <button onClick={() => navigate("/")}>Go Home</button>
-    </div>
-  );
-};
+const NotFound = () => (
+  <section className="view">
+    <EmptyState icon="search" title="Page not found">
+      That page doesn&apos;t exist, or it may have moved. <Link to="/">Go back home</Link>.
+    </EmptyState>
+  </section>
+);
 
 export default NotFound;
