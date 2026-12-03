@@ -5,42 +5,89 @@ import NearbyList from "../Components/NearbyList";
 import NearbyMap from "../Components/NearbyMap";
 import PageHeader from "../Components/PageHeader";
 import SegmentedControl from "../Components/SegmentedControl";
+import { useAuth } from "../context/AuthContext";
+import { allowsPalRequests, palRequestKind } from "../utils/contactSettings";
 
 const VIEW_OPTIONS = [
   { value: "map", label: "Map", icon: "map" },
   { value: "list", label: "List", icon: "list" },
 ];
 
+const otherId = (pal, me) => (pal.userA === me ? pal.userB : pal.userA);
+const requestPeer = (request, me) =>
+  request.fromUser === me ? request.toUser : request.fromUser;
+
 const Nearby = () => {
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [view, setView] = useState("map"); // map | list
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
+  const [palIds, setPalIds] = useState(() => new Set());
+  const [pendingIds, setPendingIds] = useState(() => new Set());
+  const [sendingIds, setSendingIds] = useState(() => new Set());
 
   useEffect(() => {
     let cancelled = false;
-    api.get("/users/nearby?limit=50")
-      .then((res) => { if (!cancelled) { setUsers(res.data); setError(""); } })
-      .catch(() => { if (!cancelled) setError("Couldn't load nearby people."); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, []);
+    Promise.all([
+      api.get("/users/nearby?limit=50"),
+      api.get("/pals").catch(() => ({ data: [] })),
+      api.get("/pals/requests").catch(() => ({ data: [] })),
+    ])
+      .then(([usersRes, palsRes, requestsRes]) => {
+        if (cancelled) return;
+        setUsers(usersRes.data);
+
+        const pals = Array.isArray(palsRes.data) ? palsRes.data : [];
+        const requests = Array.isArray(requestsRes.data) ? requestsRes.data : [];
+        setPalIds(
+          new Set(
+            pals
+              .map((pal) => otherId(pal, currentUser?.id))
+              .filter(Boolean)
+          )
+        );
+        setPendingIds(
+          new Set(
+            requests
+              .filter(
+                (request) =>
+                  request.status === "pending" &&
+                  request.fromUser === currentUser?.id
+              )
+              .map((request) => requestPeer(request, currentUser?.id))
+              .filter(Boolean)
+          )
+        );
+        setError("");
+      })
+      .catch(() => {
+        if (!cancelled) setError("Couldn't load nearby people.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.id]);
 
   const onConnect = async (user) => {
     setNotice("");
     setActionError("");
-    const mode = user.contact?.mode;
-    if (!mode || mode === "forum_only" || user.contact?.allowPalRequests === false) return false;
-    const kind =
-      mode === "penpal"
-        ? "penpal"
-        : mode === "email_pal"
-          ? "email_pal"
-          : "direct_message";
+    if (!user?.id || !allowsPalRequests(user.contact)) return false;
+    const mode = user.contact?.mode || "direct_message";
+    if (mode === "forum_only") return false;
+    if (sendingIds.has(user.id) || pendingIds.has(user.id) || palIds.has(user.id)) return false;
+
+    const kind = palRequestKind(user.contact);
+
+    setSendingIds((prev) => new Set(prev).add(user.id));
     try {
       await api.post("/pals/requests", { toUser: user.id, kind, message: "" });
+      setPendingIds((prev) => new Set(prev).add(user.id));
       setNotice(`Sent a connection request to ${user.displayName}.`);
       return true;
     } catch (err) {
@@ -52,6 +99,12 @@ const Nearby = () => {
         setActionError("Couldn't send request. Try again.");
       }
       return false;
+    } finally {
+      setSendingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(user.id);
+        return next;
+      });
     }
   };
 
@@ -82,9 +135,23 @@ const Nearby = () => {
       {loading ? (
         <Loading label="Looking around you…" />
       ) : view === "map" ? (
-        <NearbyMap users={users} onConnect={onConnect} />
+        <NearbyMap
+          users={users}
+          currentUser={currentUser}
+          palIds={palIds}
+          pendingIds={pendingIds}
+          sendingIds={sendingIds}
+          onConnect={onConnect}
+        />
       ) : (
-        <NearbyList users={users} onConnect={onConnect} />
+        <NearbyList
+          users={users}
+          currentUser={currentUser}
+          palIds={palIds}
+          pendingIds={pendingIds}
+          sendingIds={sendingIds}
+          onConnect={onConnect}
+        />
       )}
     </section>
   );

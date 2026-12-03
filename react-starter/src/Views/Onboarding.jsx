@@ -10,6 +10,12 @@ import Icon from "../Components/Icon";
 import LocationAutocomplete from "../Components/LocationAutocomplete";
 import ProgressSteps from "../Components/ProgressSteps";
 import { DEFAULT_AVATAR_VALUE } from "../Components/Avatar";
+import {
+  CONTACT_CHOICES,
+  choiceFromContact,
+  contactPayloadFromSettings,
+  contactPreviewText,
+} from "../utils/contactSettings";
 
 const STEPS = [
   { label: "Your area" },
@@ -48,33 +54,6 @@ const NEED_CHOICES = [
   { value: "email-pal", label: "An email pal" },
 ];
 
-const CONTACT_MODES = [
-  {
-    value: "direct_message",
-    label: "Direct messages",
-    hint: "Message accepted pals in-app. Messages clear after 7 days.",
-    icon: "forum",
-  },
-  {
-    value: "penpal",
-    label: "Pen pal",
-    hint: "Exchange letters once you both accept.",
-    icon: "mail",
-  },
-  {
-    value: "email_pal",
-    label: "Email pal",
-    hint: "Share email only after mutual accept.",
-    icon: "send",
-  },
-  {
-    value: "forum_only",
-    label: "Forum only",
-    hint: "Post and reply in forums. No direct messages or pal requests.",
-    icon: "users",
-  },
-];
-
 const DRAFT_KEY = "nearby.onboarding.draft";
 
 const splitList = (value) =>
@@ -102,13 +81,13 @@ const Onboarding = () => {
   const [precise, setPrecise] = useState(null); // transient; server re-coarsens
   const [locationValidated, setLocationValidated] = useState(false);
   const [validatingLocation, setValidatingLocation] = useState(false);
+  const [locating, setLocating] = useState(false);
   const [needs, setNeeds] = useState([]);
   const [interests, setInterests] = useState("");
   const [avatar, setAvatar] = useState({ ...DEFAULT_AVATAR_VALUE });
-  const [contactMode, setContactMode] = useState("direct_message");
+  const [contactChoice, setContactChoice] = useState("pal_requests");
   const [allowForums, setAllowForums] = useState(true);
   const [allowDm, setAllowDm] = useState(true);
-  const [allowPalRequests, setAllowPalRequests] = useState(true);
   const [availableForums, setAvailableForums] = useState([]);
   const [joinedForums, setJoinedForums] = useState([]);
   const [shareEmail, setShareEmail] = useState(false);
@@ -138,10 +117,12 @@ const Onboarding = () => {
       if (Array.isArray(draft.needs)) setNeeds(draft.needs);
       if (typeof draft.interests === "string") setInterests(draft.interests);
       if (draft.avatar) setAvatar({ ...DEFAULT_AVATAR_VALUE, ...draft.avatar });
-      if (draft.contactMode) setContactMode(draft.contactMode);
+      if (draft.contactChoice) setContactChoice(draft.contactChoice);
+      else if (draft.contactMode) {
+        setContactChoice(choiceFromContact({ mode: draft.contactMode }));
+      }
       if (typeof draft.allowForums === "boolean") setAllowForums(draft.allowForums);
       if (typeof draft.allowDm === "boolean") setAllowDm(draft.allowDm);
-      if (typeof draft.allowPalRequests === "boolean") setAllowPalRequests(draft.allowPalRequests);
       if (Array.isArray(draft.joinedForums)) setJoinedForums(draft.joinedForums);
       if (typeof draft.shareEmail === "boolean") setShareEmail(draft.shareEmail);
       if (typeof draft.sharePostal === "boolean") setSharePostal(draft.sharePostal);
@@ -167,10 +148,9 @@ const Onboarding = () => {
           needs,
           interests,
           avatar,
-          contactMode,
+          contactChoice,
           allowForums,
           allowDm,
-          allowPalRequests,
           joinedForums,
           shareEmail,
           sharePostal,
@@ -180,7 +160,7 @@ const Onboarding = () => {
     } catch {
       /* ignore storage errors */
     }
-  }, [area, precision, needs, interests, avatar, contactMode, allowForums, allowDm, allowPalRequests, joinedForums, shareEmail, sharePostal, postal]);
+  }, [area, precision, needs, interests, avatar, contactChoice, allowForums, allowDm, joinedForums, shareEmail, sharePostal, postal]);
 
   useEffect(() => {
     if (started) headingRef.current?.focus();
@@ -196,51 +176,95 @@ const Onboarding = () => {
       current.includes(forumId) ? current.filter((item) => item !== forumId) : [...current, forumId]
     );
 
-  const selectContactMode = (nextMode) => {
-    setContactMode(nextMode);
-    if (nextMode === "forum_only") {
-      setAllowDm(false);
-      setAllowPalRequests(false);
-      setAllowForums(true);
-    } else if (nextMode === "direct_message") {
-      setAllowDm(true);
-      setAllowPalRequests(true);
-    } else {
-      setAllowPalRequests(true);
+  const selectContactChoice = (nextChoice) => {
+    setContactChoice(nextChoice);
+  };
+
+  const applyCoordinates = async (lat, lon) => {
+    // Sent to the server for coarsening. Not stored exactly. Cleared after submit.
+    setPrecise({ lat, lon });
+    try {
+      const place = await reversePlace(lat, lon);
+      if (place) {
+        setArea({
+          label: place.label,
+          city: place.city,
+          region: place.region,
+          country: place.country,
+        });
+        setLocationValidated(true);
+        setFieldError("");
+        return;
+      }
+    } catch {
+      /* fall through to coordinate-based area label */
     }
+    setArea((current) => ({
+      ...current,
+      label: current.label.trim() || `Near ${lat.toFixed(2)}, ${lon.toFixed(2)}`,
+    }));
+    setLocationValidated(true);
+    setFieldError("");
   };
 
   const useMyLocation = () => {
     setError("");
     setFieldError("");
     if (!navigator.geolocation) {
-      setError("Location isn't available in this browser. Enter your area instead.");
+      setError("Location isn't available in this browser. Search your area above instead.");
       return;
     }
+
+    setLocating(true);
     navigator.geolocation.getCurrentPosition(
       async (position) => {
-        const lat = position.coords.latitude;
-        const lon = position.coords.longitude;
-        // Sent to the server for coarsening. Not stored exactly. Cleared after submit.
-        setPrecise({ lat, lon });
         try {
-          const place = await reversePlace(lat, lon);
-          if (place) {
-            setArea({
-              label: place.label,
-              city: place.city,
-              region: place.region,
-              country: place.country,
-            });
-            setLocationValidated(true);
-            setFieldError("");
-          }
-        } catch {
-          /* user can still pick from suggestions */
+          await applyCoordinates(position.coords.latitude, position.coords.longitude);
+        } finally {
+          setLocating(false);
         }
       },
-      () => setError("Couldn't get your location. Enter your area instead."),
-      { enableHighAccuracy: false, timeout: 8000 }
+      async (geoError) => {
+        // Permission explicitly denied -> respect refusal and prompt manual search.
+        if (geoError?.code === 1) {
+          setLocating(false);
+          setError("Location permission was denied. Search and pick your area above instead.");
+          return;
+        }
+        // On desktop browsers without OS geolocation provider (code 2/3), fall back to coarse IP city lookup.
+        try {
+          const res = await fetch("https://get.geojs.io/v1/ip/geo.json");
+          if (res.ok) {
+            const data = await res.json();
+            const lat = Number(data?.latitude);
+            const lon = Number(data?.longitude);
+            if (Number.isFinite(lat) && Number.isFinite(lon)) {
+              const labelParts = [data.city, data.region, data.country].filter(Boolean);
+              if (labelParts.length > 0) {
+                setArea({
+                  label: labelParts.join(", "),
+                  city: data.city || "",
+                  region: data.region || "",
+                  country: data.country || "",
+                });
+                setPrecise({ lat, lon });
+                setLocationValidated(true);
+                setFieldError("");
+                setLocating(false);
+                return;
+              }
+              await applyCoordinates(lat, lon);
+              setLocating(false);
+              return;
+            }
+          }
+        } catch {
+          /* ignore IP fallback failure */
+        }
+        setLocating(false);
+        setError("Couldn't detect your location. Search and pick your area above instead.");
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
     );
   };
 
@@ -318,6 +342,14 @@ const Onboarding = () => {
     const effectiveHidden = precision === "hidden";
     const resolvedArea = validated.area;
     const resolvedPrecise = validated.precise;
+    const contact = contactPayloadFromSettings({
+      contactChoice,
+      allowDm,
+      allowForums,
+      shareEmail,
+      sharePostal,
+      postal,
+    });
     const payload = {
       area: resolvedArea,
       geo: {
@@ -332,15 +364,7 @@ const Onboarding = () => {
       interests: splitList(interests),
       joinedForums: allowForums ? joinedForums : [],
       avatar,
-      contact: {
-        mode: contactMode,
-        allowForums,
-        allowDm: contactMode === "forum_only" ? false : allowDm,
-        allowPalRequests: contactMode === "forum_only" ? false : allowPalRequests,
-        shareEmail: contactMode === "email_pal" ? shareEmail : false,
-        sharePostal: contactMode === "penpal" ? sharePostal : false,
-        postal: contactMode === "penpal" && sharePostal ? postal : "",
-      },
+      contact,
     };
 
     try {
@@ -487,8 +511,9 @@ const Onboarding = () => {
                 </fieldset>
 
                 <div className="inline-action">
-                  <Button variant="secondary" onClick={useMyLocation}>
-                    <Icon name="pin" size={16} /> Use my approximate location
+                  <Button variant="secondary" onClick={useMyLocation} disabled={locating}>
+                    <Icon name="pin" size={16} />{" "}
+                    {locating ? "Finding approximate area…" : "Use my approximate location"}
                   </Button>
                   {precise && (
                     <p className="form-note">Approximate area ready.</p>
@@ -540,24 +565,24 @@ const Onboarding = () => {
                 <fieldset className="field-set">
                   <legend>How would you like to connect?</legend>
                   <div className="contact-modes">
-                    {CONTACT_MODES.map((mode) => {
-                      const active = contactMode === mode.value;
+                    {CONTACT_CHOICES.map((choice) => {
+                      const active = contactChoice === choice.value;
                       return (
                         <label
-                          key={mode.value}
+                          key={choice.value}
                           className={`contact-mode-card${active ? " is-active" : ""}`}
                         >
                           <input
                             type="radio"
-                            name="contact-mode"
-                            value={mode.value}
+                            name="contact-choice"
+                            value={choice.value}
                             checked={active}
-                            onChange={() => selectContactMode(mode.value)}
+                            onChange={() => selectContactChoice(choice.value)}
                           />
-                          <Icon name={mode.icon} />
+                          <Icon name={choice.icon} />
                           <span className="contact-mode-copy">
-                            <strong>{mode.label}</strong>
-                            <span>{mode.hint}</span>
+                            <strong>{choice.label}</strong>
+                            <span>{choice.hint}</span>
                           </span>
                         </label>
                       );
@@ -596,40 +621,38 @@ const Onboarding = () => {
                     </div>
                   )}
 
-                  {contactMode !== "forum_only" && (
-                    <>
-                      <label className="checkbox">
-                        <input
-                          type="checkbox"
-                          checked={allowDm}
-                          onChange={(event) => setAllowDm(event.target.checked)}
-                        />
-                        Allow in-app direct messages with accepted pals (7-day rolling history)
-                      </label>
-                      <label className="checkbox">
-                        <input
-                          type="checkbox"
-                          checked={allowPalRequests}
-                          onChange={(event) => setAllowPalRequests(event.target.checked)}
-                        />
-                        Allow pal requests on my profile
-                      </label>
-                    </>
+                  {contactChoice !== "forum_only" && (
+                    <label className="checkbox">
+                      <input
+                        type="checkbox"
+                        checked={allowDm}
+                        onChange={(event) => setAllowDm(event.target.checked)}
+                      />
+                      Allow in-app direct messages
+                    </label>
                   )}
                 </fieldset>
 
-                {contactMode === "email_pal" && (
+                <div className="contact-preview" aria-live="polite">
+                  <Icon name="lock" size={16} />
+                  <p>
+                    <strong>What others see:</strong>{" "}
+                    {contactPreviewText({ contactChoice, allowDm })}
+                  </p>
+                </div>
+
+                {contactChoice === "email_pal" && (
                   <label className="checkbox">
                     <input
                       type="checkbox"
                       checked={shareEmail}
                       onChange={(event) => setShareEmail(event.target.checked)}
                     />
-                    Share my email only with mutually-accepted email pals
+                    Share my email with accepted email pals
                   </label>
                 )}
 
-                {contactMode === "penpal" && (
+                {contactChoice === "penpal" && (
                   <>
                     <label className="checkbox">
                       <input
@@ -637,7 +660,7 @@ const Onboarding = () => {
                         checked={sharePostal}
                         onChange={(event) => setSharePostal(event.target.checked)}
                       />
-                      Share my postal address only with mutually-accepted pen pals
+                      Share my postal address with accepted pen pals
                     </label>
                     {sharePostal && (
                       <div className="field">
@@ -676,12 +699,12 @@ const Onboarding = () => {
                     <dt>Interests</dt>
                     <dd>{splitList(interests).join(", ") || "—"}</dd>
                     <dt>Connect</dt>
-                    <dd>{CONTACT_MODES.find((mode) => mode.value === contactMode)?.label}</dd>
+                    <dd>{CONTACT_CHOICES.find((choice) => choice.value === contactChoice)?.label}</dd>
                     <dt>DMs &amp; requests</dt>
                     <dd>
-                      {contactMode === "forum_only"
+                      {contactChoice === "forum_only"
                         ? "Off (forum only)"
-                        : `${allowDm ? "DMs on" : "DMs off"} · ${allowPalRequests ? "Accepting pal requests" : "Pal requests paused"}`}
+                        : `${allowDm ? "DMs on" : "DMs off"} · Accepting pal requests`}
                     </dd>
                     <dt>Forums</dt>
                     <dd>

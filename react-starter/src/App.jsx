@@ -68,8 +68,8 @@ function Shell() {
 
       <main id="main" className="app-main">
         <Routes>
-          <Route path="/" element={<Navigate to={user ? "/nearby" : "/auth"} replace />} />
-          <Route path="/auth" element={user ? <Navigate to="/nearby" replace /> : <Auth />} />
+          <Route path="/" element={<Navigate to={user ? (user.area?.label ? "/nearby" : "/onboarding") : "/auth"} replace />} />
+          <Route path="/auth" element={user ? <Navigate to={user.area?.label ? "/nearby" : "/onboarding"} replace /> : <Auth />} />
           <Route path="/onboarding" element={user ? <Onboarding /> : <Navigate to="/auth" replace />} />
           <Route path="/nearby" element={user ? <Nearby /> : <Navigate to="/auth" replace />} />
           <Route path="/forums" element={user ? <Forums /> : <Navigate to="/auth" replace />} />

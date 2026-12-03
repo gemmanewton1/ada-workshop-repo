@@ -9,6 +9,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Avatar from "./Avatar";
+import ContactActions from "./ContactActions";
 import Icon from "./Icon";
 import NearbyList from "./NearbyList";
 
@@ -101,7 +102,14 @@ function applyMinimalist3DStyle(map, isDark) {
   }
 }
 
-const NearbyMap = ({ users, onConnect }) => {
+const NearbyMap = ({
+  users,
+  currentUser,
+  palIds,
+  pendingIds,
+  sendingIds,
+  onConnect,
+}) => {
   const navigate = useNavigate();
   const frameRef = useRef(null);
   const elRef = useRef(null);
@@ -116,8 +124,6 @@ const NearbyMap = ({ users, onConnect }) => {
   const [markerTargets, setMarkerTargets] = useState([]);
   const [hovered, setHovered] = useState(null); // { user, lngLat }
   const [hoverPoint, setHoverPoint] = useState(null); // { x, y }
-  const [sentIds, setSentIds] = useState(() => new Set());
-  const [sendingId, setSendingId] = useState("");
 
   const mappable = useMemo(
     () =>
@@ -338,19 +344,6 @@ const NearbyMap = ({ users, onConnect }) => {
     }
   };
 
-  const handleHoverConnect = async (user) => {
-    if (!onConnect || !user?.id) return;
-    setSendingId(user.id);
-    try {
-      const ok = await onConnect(user);
-      if (ok !== false) {
-        setSentIds((prev) => new Set(prev).add(user.id));
-      }
-    } finally {
-      setSendingId("");
-    }
-  };
-
   const hoveredUser = hovered?.user;
   const hoveredName = hoveredUser?.displayName || hoveredUser?.username || "Nearby member";
   const hoveredArea = hoveredUser?.area?.label || hoveredUser?.geo?.label || "Area not shared";
@@ -358,12 +351,6 @@ const NearbyMap = ({ users, onConnect }) => {
     ...(hoveredUser?.needs || []).slice(0, 2).map((n) => humanise(n)),
     ...(hoveredUser?.interests || []).slice(0, 2),
   ].slice(0, 3);
-  const canConnect =
-    Boolean(onConnect) &&
-    hoveredUser?.contact?.allowPalRequests !== false &&
-    Boolean(hoveredUser?.contact?.mode) &&
-    hoveredUser.contact.mode !== "forum_only";
-
   // Clamp hover card horizontally within frame bounds
   const frameWidth = frameRef.current?.clientWidth || 720;
   const clampedX = hoverPoint
@@ -433,20 +420,15 @@ const NearbyMap = ({ users, onConnect }) => {
             )}
 
             <div className="map-hover-actions">
-              {canConnect && (
-                <button
-                  type="button"
-                  className="button button--primary map-hover-btn"
-                  disabled={sendingId === hoveredUser.id || sentIds.has(hoveredUser.id)}
-                  onClick={() => handleHoverConnect(hoveredUser)}
-                >
-                  {sentIds.has(hoveredUser.id)
-                    ? "Sent"
-                    : sendingId === hoveredUser.id
-                      ? "Sending…"
-                      : "Connect"}
-                </button>
-              )}
+              <ContactActions
+                user={hoveredUser}
+                currentUser={currentUser}
+                isPal={Boolean(palIds?.has(hoveredUser.id))}
+                pending={Boolean(pendingIds?.has(hoveredUser.id))}
+                sending={Boolean(sendingIds?.has(hoveredUser.id))}
+                onConnect={onConnect}
+                compact
+              />
               <Link
                 to={`/users/${encodeURIComponent(hoveredUser.id)}`}
                 className="button button--secondary map-hover-btn"
@@ -474,7 +456,14 @@ const NearbyMap = ({ users, onConnect }) => {
 
       <p className="form-note">Map avatars show approximate areas only.</p>
       {/* Always provide a list fallback. */}
-      <NearbyList users={users} onConnect={onConnect} />
+      <NearbyList
+        users={users}
+        currentUser={currentUser}
+        palIds={palIds}
+        pendingIds={pendingIds}
+        sendingIds={sendingIds}
+        onConnect={onConnect}
+      />
     </section>
   );
 };

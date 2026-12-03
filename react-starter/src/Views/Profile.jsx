@@ -6,8 +6,16 @@ import Avatar from "../Components/Avatar";
 import AvatarBuilder from "../Components/AvatarBuilder";
 import Button from "../Components/Button";
 import Chip from "../Components/Chip";
+import Icon from "../Components/Icon";
 import LocationAutocomplete from "../Components/LocationAutocomplete";
 import { DEFAULT_AVATAR_VALUE } from "../Components/Avatar";
+import {
+  CONTACT_CHOICES,
+  allowsDm,
+  choiceFromContact,
+  contactPayloadFromSettings,
+  contactPreviewText,
+} from "../utils/contactSettings";
 
 const Profile = () => {
   const { user, setUser, logout } = useAuth();
@@ -26,14 +34,14 @@ const Profile = () => {
   const [needs, setNeeds] = useState((user?.needs || []).join(", "));
   const [interests, setInterests] = useState((user?.interests || []).join(", "));
   const [hidden, setHidden] = useState(!!user?.geo?.hidden);
-  const [contactMode, setContactMode] = useState(user?.contact?.mode || "direct_message");
+  const [contactChoice, setContactChoice] = useState(() =>
+    choiceFromContact(user?.contact)
+  );
   const [allowForums, setAllowForums] = useState(user?.contact?.allowForums ?? true);
-  const [allowDm, setAllowDm] = useState(
-    user?.contact?.allowDm ?? (user?.contact?.mode !== "forum_only")
-  );
-  const [allowPalRequests, setAllowPalRequests] = useState(
-    user?.contact?.allowPalRequests ?? (user?.contact?.mode !== "forum_only")
-  );
+  const [allowDm, setAllowDm] = useState(() => allowsDm(user?.contact));
+  const [shareEmail, setShareEmail] = useState(user?.contact?.shareEmail ?? false);
+  const [sharePostal, setSharePostal] = useState(user?.contact?.sharePostal ?? false);
+  const [postal, setPostal] = useState(user?.contact?.postal || "");
   const [joinedForums, setJoinedForums] = useState(user?.joinedForums || []);
   const [availableForums, setAvailableForums] = useState([]);
   const [avatar, setAvatar] = useState(user?.avatar || { ...DEFAULT_AVATAR_VALUE });
@@ -109,17 +117,21 @@ const Profile = () => {
           ? user.geo.precision
           : "5km";
 
+      const contact = contactPayloadFromSettings({
+        contactChoice,
+        allowDm,
+        allowForums,
+        shareEmail,
+        sharePostal,
+        postal,
+      });
+
       await api.patch("/users/me", {
         displayName,
         needs: split(needs),
         interests: split(interests),
         joinedForums: allowForums ? joinedForums : [],
-        contact: {
-          mode: contactMode,
-          allowForums,
-          allowDm,
-          allowPalRequests,
-        },
+        contact,
         avatar,
       });
       await api.post("/users/me/area", {
@@ -271,55 +283,93 @@ const Profile = () => {
         </section>
 
         <section className="profile-card">
-          <h2>Communication &amp; pal settings</h2>
+          <h2>How people can reach you</h2>
 
-          <div className="field">
-            <label htmlFor="contactMode">Preferred connection style</label>
-            <select
-              id="contactMode"
-              value={contactMode}
-              onChange={(event) => {
-                const next = event.target.value;
-                setContactMode(next);
-                if (next === "forum_only") {
-                  setAllowDm(false);
-                  setAllowPalRequests(false);
-                } else if (next === "direct_message") {
-                  setAllowDm(true);
-                  setAllowPalRequests(true);
-                }
-              }}
-            >
-              <option value="direct_message">Direct messages (in-app, 7-day rolling)</option>
-              <option value="penpal">Pen pal</option>
-              <option value="email_pal">Email pal</option>
-              <option value="forum_only">Forum only</option>
-            </select>
+          <fieldset className="field-set">
+            <legend>Choose how you&apos;d like to connect</legend>
+            <div className="contact-modes">
+              {CONTACT_CHOICES.map((choice) => {
+                const active = contactChoice === choice.value;
+                return (
+                  <label
+                    key={choice.value}
+                    className={`contact-mode-card${active ? " is-active" : ""}`}
+                  >
+                    <input
+                      type="radio"
+                      name="contact-choice"
+                      value={choice.value}
+                      checked={active}
+                      onChange={() => setContactChoice(choice.value)}
+                    />
+                    <Icon name={choice.icon} />
+                    <span className="contact-mode-copy">
+                      <strong>{choice.label}</strong>
+                      <span>{choice.hint}</span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {contactChoice !== "forum_only" && (
+            <>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={allowDm}
+                  onChange={(event) => setAllowDm(event.target.checked)}
+                />
+                Allow in-app direct messages
+              </label>
+              <p className="field-hint">
+                Accepted pals can send 7-day rolling messages. Pal requests stay on.
+              </p>
+            </>
+          )}
+
+          {contactChoice === "email_pal" && (
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={shareEmail}
+                onChange={(event) => setShareEmail(event.target.checked)}
+              />
+              Share my email with accepted email pals
+            </label>
+          )}
+
+          {contactChoice === "penpal" && (
+            <>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={sharePostal}
+                  onChange={(event) => setSharePostal(event.target.checked)}
+                />
+                Share my postal address with accepted pen pals
+              </label>
+              {sharePostal && (
+                <div className="field">
+                  <label htmlFor="postal">Postal address</label>
+                  <input
+                    id="postal"
+                    value={postal}
+                    onChange={(event) => setPostal(event.target.value)}
+                  />
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="contact-preview" aria-live="polite">
+            <Icon name="lock" size={16} />
+            <p>
+              <strong>What others see:</strong>{" "}
+              {contactPreviewText({ contactChoice, allowDm })}
+            </p>
           </div>
-
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={allowPalRequests}
-              onChange={(event) => setAllowPalRequests(event.target.checked)}
-            />
-            Allow pal requests on my profile
-          </label>
-          <p className="field-hint">
-            When turned off, members cannot send you new pal requests from Nearby or your profile.
-          </p>
-
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={allowDm}
-              onChange={(event) => setAllowDm(event.target.checked)}
-            />
-            Allow direct messages with accepted pals
-          </label>
-          <p className="field-hint">
-            Messages automatically clear after 7 days so conversations stay light and personal.
-          </p>
 
           <label className="checkbox">
             <input

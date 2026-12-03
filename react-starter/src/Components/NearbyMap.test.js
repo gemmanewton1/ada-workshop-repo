@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import NearbyMap from "./NearbyMap";
 
 const mockNavigate = jest.fn();
@@ -121,13 +121,38 @@ const SAMPLE_USERS = [
     geo: { cell: "-1:515:0.05", lat: 51.5074, lon: -0.1278, hidden: false },
     needs: ["listening"],
     interests: ["reading"],
-    contact: { mode: "email_pal" },
+    contact: { mode: "email_pal", allowDm: false, allowPalRequests: true },
+  },
+  {
+    id: "user-2",
+    username: "leo",
+    displayName: "Leo",
+    avatar: { skin: "warm", hair: "short", background: "green" },
+    area: { label: "London" },
+    geo: { cell: "-1:515:0.06", lat: 51.5084, lon: -0.1278, hidden: false },
+    needs: [],
+    interests: [],
+    contact: { mode: "direct_message", allowDm: true, allowPalRequests: true },
   },
 ];
 
+const CURRENT_USER = {
+  id: "me-1",
+  contact: { mode: "direct_message", allowDm: true, allowPalRequests: true },
+};
+
 test("renders SVG avatars on the 3D map, adds 3D buildings layer, supports hover actions and click-to-profile", () => {
   const onConnect = jest.fn().mockResolvedValue(true);
-  render(<NearbyMap users={SAMPLE_USERS} onConnect={onConnect} />);
+  render(
+    <NearbyMap
+      users={SAMPLE_USERS}
+      currentUser={CURRENT_USER}
+      palIds={new Set(["user-2"])}
+      pendingIds={new Set()}
+      sendingIds={new Set()}
+      onConnect={onConnect}
+    />
+  );
 
   // Client-side 3D buildings fill-extrusion layer was registered
   expect(mockAddLayer).toHaveBeenCalledWith(
@@ -145,11 +170,39 @@ test("renders SVG avatars on the 3D map, adds 3D buildings layer, supports hover
 
   // Hovering reveals Connect and Expand buttons
   fireEvent.mouseEnter(markerBtn);
-  expect(screen.getByRole("dialog", { name: /maya preview/i })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /^connect$/i })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /expand/i })).toHaveAttribute("href", "/users/user-1");
+  const dialog = screen.getByRole("dialog", { name: /maya preview/i });
+  expect(dialog).toBeInTheDocument();
+  expect(within(dialog).getByRole("button", { name: /connect with maya/i })).toBeInTheDocument();
+  expect(within(dialog).getByRole("link", { name: /expand/i })).toHaveAttribute(
+    "href",
+    "/users/user-1"
+  );
 
   // Clicking the avatar marker navigates to their profile
   fireEvent.click(markerBtn);
   expect(mockNavigate).toHaveBeenCalledWith("/users/user-1");
+});
+
+test("map hover shows a DM link for an accepted pal instead of a pal request", () => {
+  const onConnect = jest.fn().mockResolvedValue(true);
+  render(
+    <NearbyMap
+      users={SAMPLE_USERS}
+      currentUser={CURRENT_USER}
+      palIds={new Set(["user-2"])}
+      pendingIds={new Set()}
+      sendingIds={new Set()}
+      onConnect={onConnect}
+    />
+  );
+
+  fireEvent.mouseEnter(screen.getByRole("button", { name: /view leo's profile/i }));
+  const dialog = screen.getByRole("dialog", { name: /leo preview/i });
+
+  expect(within(dialog).getByRole("link", { name: /direct message leo/i })).toHaveAttribute(
+    "href",
+    "/pals?chat=user-2"
+  );
+  expect(within(dialog).queryByRole("button", { name: /connect with leo/i })).not.toBeInTheDocument();
+  expect(onConnect).not.toHaveBeenCalled();
 });

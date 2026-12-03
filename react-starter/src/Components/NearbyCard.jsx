@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Avatar from "./Avatar";
+import ContactActions from "./ContactActions";
 import Icon from "./Icon";
 
 const humanise = (value) =>
@@ -14,13 +15,26 @@ const CONTACT_LABELS = {
   email_pal: "Email pal",
 };
 
-const NearbyCard = ({ user, onConnect }) => {
+const NearbyCard = ({
+  user,
+  currentUser,
+  isPal = false,
+  pending = false,
+  sending = false,
+  onConnect,
+}) => {
   const name = user.displayName || user.username || "Nearby member";
   const area = user.area?.label || user.geo?.label || "Area not shared";
   const needs = (user.needs || []).slice(0, 4);
   const interests = (user.interests || []).slice(0, 5);
 
   const profilePath = user.id ? `/users/${encodeURIComponent(user.id)}` : null;
+  const contactLabel =
+    user.contact?.mode === "direct_message" && user.contact?.allowDm === false
+      ? "Pal requests"
+      : CONTACT_LABELS[user.contact?.mode] ||
+        humanise(user.contact?.mode) ||
+        "Forum only";
 
   return (
     <article className="nearby-card">
@@ -37,7 +51,7 @@ const NearbyCard = ({ user, onConnect }) => {
           {user.username && <p className="nearby-handle">@{user.username}</p>}
         </div>
         <span className="contact-mode">
-          {CONTACT_LABELS[user.contact?.mode] || humanise(user.contact?.mode) || "Forum only"}
+          {contactLabel}
         </span>
       </div>
 
@@ -62,16 +76,16 @@ const NearbyCard = ({ user, onConnect }) => {
         </div>
       )}
 
-      {onConnect &&
-        user.contact?.allowPalRequests !== false &&
-        user.contact?.mode &&
-        user.contact.mode !== "forum_only" && (
-        <div className="card-actions">
-          <button type="button" className="button button--secondary" onClick={() => onConnect(user)} aria-label={`Connect with ${name}`}>
-            Connect
-          </button>
-        </div>
-      )}
+      <div className="card-actions">
+        <ContactActions
+          user={user}
+          currentUser={currentUser}
+          isPal={isPal}
+          pending={pending}
+          sending={sending}
+          onConnect={onConnect}
+        />
+      </div>
     </article>
   );
 };

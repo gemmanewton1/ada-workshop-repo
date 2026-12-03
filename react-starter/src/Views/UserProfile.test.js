@@ -34,6 +34,7 @@ beforeEach(() => {
 test("renders member profile with avatar, area, needs, interests, and Connect action", async () => {
   api.get.mockImplementation((url) => {
     if (url === "/pals") return Promise.resolve({ data: [] });
+    if (url === "/pals/requests") return Promise.resolve({ data: [] });
     return Promise.resolve({
       data: {
         id: "demo-youth.maya",
@@ -57,7 +58,7 @@ test("renders member profile with avatar, area, needs, interests, and Connect ac
   expect(screen.getAllByText(/london/i).length).toBeGreaterThan(0);
   expect(screen.getByText("reading")).toBeInTheDocument();
 
-  const connectBtn = screen.getByRole("button", { name: /^connect$/i });
+  const connectBtn = screen.getByRole("button", { name: /connect with maya/i });
   fireEvent.click(connectBtn);
 
   await waitFor(() => {
@@ -73,6 +74,7 @@ test("renders member profile with avatar, area, needs, interests, and Connect ac
 test("hides Connect button when member disables pal requests", async () => {
   api.get.mockImplementation((url) => {
     if (url === "/pals") return Promise.resolve({ data: [] });
+    if (url === "/pals/requests") return Promise.resolve({ data: [] });
     return Promise.resolve({
       data: {
         id: "demo-youth.maya",
@@ -91,7 +93,7 @@ test("hides Connect button when member disables pal requests", async () => {
   render(<UserProfile />);
 
   expect(await screen.findByText(/isn't accepting pal requests/i)).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /^connect$/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /connect with maya/i })).not.toBeInTheDocument();
 });
 
 test("shows Message link when already connected as pals", async () => {
@@ -101,6 +103,7 @@ test("shows Message link when already connected as pals", async () => {
         data: [{ id: "pal-1", userA: "demo-youth.maya", userB: "me-1", kind: "direct_message" }],
       });
     }
+    if (url === "/pals/requests") return Promise.resolve({ data: [] });
     return Promise.resolve({
       data: {
         id: "demo-youth.maya",
@@ -118,6 +121,70 @@ test("shows Message link when already connected as pals", async () => {
 
   render(<UserProfile />);
 
-  const messageLink = await screen.findByRole("link", { name: /^message$/i });
+  const messageLink = await screen.findByRole("link", { name: /direct message maya/i });
   expect(messageLink).toHaveAttribute("href", "/pals?chat=demo-youth.maya");
+});
+
+test("expanded profile hides Message when the peer has DMs turned off", async () => {
+  api.get.mockImplementation((url) => {
+    if (url === "/pals") {
+      return Promise.resolve({
+        data: [{ id: "pal-1", userA: "demo-youth.maya", userB: "me-1", kind: "direct_message" }],
+      });
+    }
+    if (url === "/pals/requests") return Promise.resolve({ data: [] });
+    return Promise.resolve({
+      data: {
+        id: "demo-youth.maya",
+        username: "youth.maya",
+        displayName: "Maya",
+        avatar: {},
+        area: { label: "London" },
+        geo: { hidden: false, label: "London" },
+        needs: [],
+        interests: [],
+        contact: { mode: "direct_message", allowPalRequests: true, allowDm: false },
+      },
+    });
+  });
+
+  render(<UserProfile />);
+
+  expect(await screen.findByRole("link", { name: /view maya in pals/i })).toHaveAttribute("href", "/pals");
+  expect(screen.queryByRole("link", { name: /direct message maya/i })).not.toBeInTheDocument();
+});
+
+test("expanded profile shows a pending pal request as disabled", async () => {
+  api.get.mockImplementation((url) => {
+    if (url === "/pals") return Promise.resolve({ data: [] });
+    if (url === "/pals/requests") {
+      return Promise.resolve({
+        data: [
+          {
+            id: "request-1",
+            fromUser: "me-1",
+            toUser: "demo-youth.maya",
+            status: "pending",
+          },
+        ],
+      });
+    }
+    return Promise.resolve({
+      data: {
+        id: "demo-youth.maya",
+        displayName: "Maya",
+        avatar: {},
+        area: { label: "London" },
+        geo: { hidden: false, label: "London" },
+        needs: [],
+        interests: [],
+        contact: { mode: "direct_message", allowPalRequests: true, allowDm: true },
+      },
+    });
+  });
+
+  render(<UserProfile />);
+
+  expect(await screen.findByRole("button", { name: /request sent to maya/i })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: /connect with maya/i })).not.toBeInTheDocument();
 });

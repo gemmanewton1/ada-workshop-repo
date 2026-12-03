@@ -4,9 +4,11 @@ import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../Components/Avatar";
 import Button from "../Components/Button";
+import ContactActions from "../Components/ContactActions";
 import EmptyState from "../Components/EmptyState";
 import Icon from "../Components/Icon";
 import Loading from "../Components/Loading";
+import { allowsDm, allowsPalRequests, palRequestKind } from "../utils/contactSettings";
 
 const humanise = (value) =>
   String(value || "")
@@ -25,6 +27,7 @@ const UserProfile = () => {
   const { user: currentUser } = useAuth();
   const [person, setPerson] = useState(null);
   const [isPal, setIsPal] = useState(false);
+  const [pending, setPending] = useState(false);
   const [introMessage, setIntroMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,8 +42,9 @@ const UserProfile = () => {
     Promise.all([
       api.get(`/users/${encodeURIComponent(id)}`),
       api.get("/pals").catch(() => ({ data: [] })),
+      api.get("/pals/requests").catch(() => ({ data: [] })),
     ])
-      .then(([userRes, palRes]) => {
+      .then(([userRes, palRes, requestRes]) => {
         if (cancelled) return;
         const loaded = userRes.data;
         setPerson(loaded);
@@ -51,6 +55,15 @@ const UserProfile = () => {
             (p.userB === currentUser?.id && p.userA === loaded?.id)
         );
         setIsPal(matched);
+
+        const requestList = Array.isArray(requestRes?.data) ? requestRes.data : [];
+        const hasPending = requestList.some(
+          (request) =>
+            request.status === "pending" &&
+            request.fromUser === currentUser?.id &&
+            request.toUser === loaded?.id
+        );
+        setPending(hasPending);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -70,18 +83,13 @@ const UserProfile = () => {
   }, [id, currentUser?.id]);
 
   const sendRequest = async () => {
-    if (!person?.id) return;
+    if (!person?.id || pending) return;
     const mode = person.contact?.mode || "direct_message";
-    if (mode === "forum_only" || person.contact?.allowPalRequests === false) return;
+    if (mode === "forum_only" || !allowsPalRequests(person.contact)) return;
     setSending(true);
     setConnectStatus("");
     setConnectError("");
-    const kind =
-      mode === "penpal"
-        ? "penpal"
-        : mode === "email_pal"
-          ? "email_pal"
-          : "direct_message";
+    const kind = palRequestKind(person.contact);
     try {
       await api.post("/pals/requests", {
         toUser: person.id,
@@ -90,6 +98,7 @@ const UserProfile = () => {
       });
       setConnectStatus(`Sent a connection request to ${person.displayName || person.username}.`);
       setIntroMessage("");
+      setPending(true);
     } catch (err) {
       if (err?.response?.status === 409) {
         setConnectError(`You already have a pending request with ${person.displayName || person.username}.`);
@@ -133,12 +142,9 @@ const UserProfile = () => {
   const uniqueArea = [...new Set(areaParts)].join(" · ") || person.geo?.label || "Area not shared";
   const isMe = currentUser?.id && currentUser.id === person.id;
   const contactMode = person.contact?.mode || "direct_message";
-  const acceptsPalRequests =
-    person.contact?.allowPalRequests !== false && contactMode !== "forum_only";
+  const acceptsPalRequests = allowsPalRequests(person.contact);
   const canDmTogether =
-    isPal &&
-    currentUser?.contact?.allowDm !== false &&
-    person.contact?.allowDm !== false;
+    isPal && allowsDm(currentUser?.contact) && allowsDm(person.contact);
 
   return (
     <section className="view profile user-profile">
@@ -211,13 +217,15 @@ const UserProfile = () => {
                 ? canDmTogether
                   ? "You're connected as pals. Exchange 7-day rolling direct messages in-app."
                   : "You're connected as pals."
-                : !acceptsPalRequests
-                  ? "This member isn't accepting pal requests right now."
-                  : contactMode === "email_pal"
-                    ? "Send an email pal request. Contact details are only shared if you both accept."
-                    : contactMode === "penpal"
-                      ? "Send a pen pal request. Contact details are only shared if you both accept."
-                      : "Send a pal request to start 7-day rolling direct messages once they accept."}
+                : pending
+                  ? "You've already sent a pal request. Waiting for them to respond."
+                  : !acceptsPalRequests
+                    ? "This member isn't accepting pal requests right now."
+                    : contactMode === "email_pal"
+                      ? "Send an email pal request. Contact details are only shared if you both accept."
+                      : contactMode === "penpal"
+                        ? "Send a pen pal request. Contact details are only shared if you both accept."
+                        : "Send a pal request to start 7-day rolling direct messages once they accept."}
           </p>
         </div>
 
@@ -225,19 +233,15 @@ const UserProfile = () => {
           <Link to="/profile" className="button button--secondary">
             Edit profile
           </Link>
-        ) : isPal ? (
-          canDmTogether ? (
-            <Link
-              to={`/pals?chat=${encodeURIComponent(person.id)}`}
-              className="button button--primary"
-            >
-              Message
-            </Link>
-          ) : (
-            <Link to="/pals" className="button button--secondary">
-              View in Pals
-            </Link>
-          )
+        ) : isPal || pending ? (
+          <ContactActions
+            user={person}
+            currentUser={currentUser}
+            isPal={isPal}
+            pending={pending}
+            sending={sending}
+            onConnect={sendRequest}
+          />
         ) : acceptsPalRequests ? (
           <div className="user-profile-request-box">
             <label className="sr-only" htmlFor="pal-intro">
@@ -254,6 +258,7 @@ const UserProfile = () => {
             <Button
               onClick={sendRequest}
               disabled={sending || Boolean(connectStatus)}
+              aria-label={`Connect with ${name}`}
             >
               {connectStatus ? "Request sent" : sending ? "Sending…" : "Connect"}
             </Button>
