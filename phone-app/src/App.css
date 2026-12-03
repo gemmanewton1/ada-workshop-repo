@@ -3890,3 +3890,11 @@ html.dyslexia-font h1 { letter-spacing: 0; line-height: 1.25; }
 .lang-actions button:last-child { flex: 2; }
 .speaks { font-size: 13px; color: var(--secondary-label); }
 .speaks b { color: var(--green); font-weight: 700; }
+
+/* ---------- Soul Space wordmark (top-left) ---------- */
+.brand-mark {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em;
+  color: var(--label); white-space: nowrap; line-height: 1;
+}
+.brand-mark b { font-weight: 800; background: linear-gradient(90deg, #7b6cff, #ff6fa8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.brand-dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd1e6, #ff6fa8 45%, #7b6cff); box-shadow: 0 0 8px rgba(123,108,255,.55); }

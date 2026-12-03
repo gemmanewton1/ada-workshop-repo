@@ -76,7 +76,7 @@ const AppIcon = ({ app, onTap }) => (
   </button>
 );
 
-// A pretend iPhone home screen. Only Ada opens.
+// A pretend iPhone home screen. Only Soul Space opens.
 const PhoneHome = ({ onOpen }) => {
   const [toast, setToast] = useState("");
   const [shaking, setShaking] = useState("");
@@ -91,7 +91,7 @@ const PhoneHome = ({ onOpen }) => {
 
   const notReal = (name) => {
     setShaking(name);
-    setToast(`${name} is just for show – try Placeholder`);
+    setToast(`${name} is just for show – try Soul Space`);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       setToast("");
@@ -107,12 +107,12 @@ const PhoneHome = ({ onOpen }) => {
   };
 
   const Placeholder = () => (
-    <button type="button" ref={adaRef} className="hs-app hs-ada" onClick={open} aria-label="Open Placeholder app, 1 new message">
+    <button type="button" ref={adaRef} className="hs-app hs-ada" onClick={open} aria-label="Open Soul Space app, 1 new message">
       <span className="hs-icon hs-ada-icon">
         <img src={ADA_ICON} alt="" />
         <span className="hs-badge" aria-hidden="true">1</span>
       </span>
-      <span className="hs-name">Placeholder</span>
+      <span className="hs-name">Soul Space</span>
     </button>
   );
 

@@ -1,6 +1,6 @@
-# Ada phone app (Naeem's version)
+# Soul Space (phone app, Naeem's version)
 
-The phone version of our loneliness app. It looks and feels like an iPhone app and runs on its own,
+Soul Space is the phone version of our loneliness app. It looks and feels like an iPhone app and runs on its own,
 with a built-in demo backend, so no database or Python server is needed for the demo.
 
 ## Run it
@@ -36,8 +36,6 @@ Computers that open `/phone` are sent to the website, unless you add `?view=phon
 - Features: Call map of DBS-checked professionals, Forums + Ada Group Chat, written/digital pen pals with a letter
   flight tracker, Swipe to match pen pals, Advice articles + recipe swiper, swear filter with strikes, admin reports,
   teen safe mode, age check, dyslexia font and narrator voice.
-
-The design journey deck (wireframes + screenshots for every phase) is in `docs/Ada_Phone_App_Design_Journey.pptx`.
 
 ---
 

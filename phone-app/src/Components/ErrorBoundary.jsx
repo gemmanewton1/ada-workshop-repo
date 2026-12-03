@@ -13,7 +13,7 @@ class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, info) {
-    console.error("[Ada] page error:", error, info?.componentStack);
+    console.error("[Soul Space] page error:", error, info?.componentStack);
   }
 
   componentDidUpdate(prev) {

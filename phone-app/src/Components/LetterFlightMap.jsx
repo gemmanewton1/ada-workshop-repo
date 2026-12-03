@@ -4,8 +4,8 @@ import "leaflet/dist/leaflet.css";
 
 // A 2D "flight tracker" map for a letter, in the style of an in-flight map:
 // the bit already travelled is orange, the rest is a pale line, and a little
-// plane sits on the route. Letters always go sender -> Ada mailbox -> pen pal.
-export const ADA_MAILBOX = { lat: 51.5072, lon: -0.1276, label: "Ada mailbox" };
+// plane sits on the route. Letters always go sender -> Soul Space mailbox -> pen pal.
+export const ADA_MAILBOX = { lat: 51.5072, lon: -0.1276, label: "Soul Space mailbox" };
 
 // A gently curved path between two points (like a flight arc on a flat map)
 const arc = (a, b, steps = 48) => {
@@ -62,7 +62,7 @@ const LetterFlightMap = ({ from, to, letter, now }) => {
     L.polyline(route, { color: "#ffffff", weight: 7, opacity: 0.55, lineCap: "round", interactive: false }).addTo(map);
     const flown = L.polyline([], { color: "#ffb000", weight: 7, opacity: 1, lineCap: "round", interactive: false }).addTo(map);
     label(map, from, from.label);
-    label(map, ADA_MAILBOX, "🛡️ Ada mailbox", "fm-mailbox");
+    label(map, ADA_MAILBOX, "🛡️ Soul Space mailbox", "fm-mailbox");
     label(map, to, to.label);
     const shadow = L.marker(route[0], { interactive: false, keyboard: false, icon: L.divIcon({ className: "fm-plane fm-shadow", html: SHADOW, iconSize: [38, 38] }) }).addTo(map);
     const plane = L.marker(route[0], { interactive: false, keyboard: false, icon: L.divIcon({ className: "fm-plane", html: PLANE, iconSize: [38, 38] }), zIndexOffset: 1000 }).addTo(map);
@@ -106,7 +106,7 @@ const LetterFlightMap = ({ from, to, letter, now }) => {
   }, [letter, now]);
 
   return <div ref={elRef} className="letter-flight-map" role="img"
-    aria-label={`Map: letter travelling from ${from?.label} to the Ada mailbox, then to ${to?.label}`} />;
+    aria-label={`Map: letter travelling from ${from?.label} to the Soul Space mailbox, then to ${to?.label}`} />;
 };
 
 export default LetterFlightMap;

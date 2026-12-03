@@ -23,9 +23,9 @@ const WarningNotice = () => {
   // Drawn on top of the whole app (not inside the page)
   return createPortal(
     <div className="sheet-backdrop warning-backdrop">
-      <div className="report-sheet warning-sheet" role="alertdialog" aria-label="Warning from Ada's safety team">
+      <div className="report-sheet warning-sheet" role="alertdialog" aria-label="Warning from the Soul Space safety team">
         <div className="warning-icon" aria-hidden="true">⚠️</div>
-        <h3 className="report-title">A message from Ada's safety team</h3>
+        <h3 className="report-title">A message from the Soul Space safety team</h3>
         {warnings.map((w) => (
           <p key={w.id} className="warning-text">{w.message}</p>
         ))}

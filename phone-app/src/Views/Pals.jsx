@@ -260,7 +260,7 @@ const Pals = () => {
                         )}
                         {!isWritten(pal) && c?.email && <a className="contact-line" href={`mailto:${c.email}`}>✉️ {c.email}</a>}
                         {!isWritten(pal) && c?.postal && <div className="contact-line">📮 {c.postal}</div>}
-                        {isWritten(pal) && <div className="ios-list-subtitle">🛡️ Letters go via the Ada mailbox, so addresses stay private</div>}
+                        {isWritten(pal) && <div className="ios-list-subtitle">🛡️ Letters go via the Soul Space mailbox, so addresses stay private</div>}
                         {!isWritten(pal) && c && !c.email && !c.postal && (
                           <div className="ios-list-subtitle">
                             {user.ageGroup === "under18" ? "Contact details are hidden in teen safe mode" : "Contact details not shared yet"}

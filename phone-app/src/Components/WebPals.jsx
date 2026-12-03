@@ -116,7 +116,7 @@ const WebPals = ({ user }) => {
                       <Speaks langs={p.languages} mine={user.languages || []} />
                     </div>
                     <button type="button" className="small-btn" disabled={busy === p.id}
-                      onClick={() => act(p.id, () => liveSendRequest(user, p.id, `Hi! I'm ${user.displayName} on the Ada phone app. Fancy a chat?`))}
+                      onClick={() => act(p.id, () => liveSendRequest(user, p.id, `Hi! I'm ${user.displayName} on the Soul Space phone app. Fancy a chat?`))}
                       aria-label={`Add ${p.displayName}`}>{busy === p.id ? "…" : "Add"}</button>
                   </li>
                 ))}

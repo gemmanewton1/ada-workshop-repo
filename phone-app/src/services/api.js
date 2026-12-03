@@ -155,7 +155,7 @@ export const respondToPalRequest = (id, status) => api.patch(`/pals/requests/${i
 export const fetchPals = () => api.get("/pals");
 export const fetchPalContact = (palId) => api.get(`/pals/${palId}/contact`);
 
-// ===== Written pen pals: letters tracked through Ada's safe mailbox =====
+// ===== Written pen pals: letters tracked through the Soul Space safe mailbox =====
 export const fetchLetters = (palId) => api.get(`/pals/${palId}/letters`);
 export const postLetter = (palId, label) => api.post(`/pals/${palId}/letters`, { label });
 

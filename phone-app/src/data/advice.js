@@ -23,7 +23,7 @@ export const ARTICLES = [
 ## It's a signal, not a failing
 Just like hunger tells us to eat, loneliness tells us we need people. It's a normal human feeling and nothing to be ashamed of.
 ## Small steps that help
-- Say hello to one person today: a neighbour, a shop worker, someone on Ada.
+- Say hello to one person today: a neighbour, a shop worker, someone on Soul Space.
 - Plan one thing to look forward to this week, however small.
 - Get outside in daylight for 10 minutes if you can.
 - Write down three people you could get back in touch with.
@@ -45,7 +45,7 @@ Rebuilding connection takes time. Every small step counts, even the ones that fe
 - Childline (under 19): call 0800 1111.
 - NHS 111 if you need urgent advice, or speak to your GP.
 - If someone's life is in danger right now, call 999.
-## On Ada
+## On Soul Space
 You can also call or chat to a verified professional from the Call map.`,
   },
   {
@@ -83,7 +83,7 @@ Use "What shall I cook?" in Advice to swipe through simple recipes and save the 
     body: `Sharing food is one of the oldest ways people connect, and it doesn't need to be fancy.
 ## How to do it
 - Make a big pot of soup (see our tomato and lentil soup recipe).
-- Invite two or three neighbours or Ada friends, by note or message.
+- Invite two or three neighbours or Soul Space friends, by note or message.
 - Keep it short: an hour is plenty.
 - Ask everyone to bring bread or a pudding if they like.
 ## Not up for hosting?
@@ -101,7 +101,7 @@ Ask a local community centre, café or faith group. Many already run free lunch 
 - They ask you to keep it secret.
 ## What to do
 - Never send money or share bank details with someone you've met online.
-- Tap Report on Ada. Our safety team will look at it.
+- Tap Report on Soul Space. Our safety team will look at it.
 - If you've already sent money, tell your bank straight away.
 - Forward scam texts to 7726 (it's free).
 ## Remember
@@ -111,7 +111,7 @@ A real friend will never be upset that you said no to sending money.`,
     id: "meet-safely", topic: "safety", by: "p02", minutes: 3,
     title: "Meeting a pen pal in person safely",
     summary: "Ready to meet up? Simple steps so it's safe and relaxed. Adults only.",
-    body: `Meeting someone you've got to know on Ada can be lovely. Take it at your own pace.
+    body: `Meeting someone you've got to know on Soul Space can be lovely. Take it at your own pace.
 ## Before you meet
 - Only meet when you both feel ready. There's no rush.
 - Video call first so you know they are who they say.
@@ -127,7 +127,7 @@ Don't meet up with anyone from the internet without a parent or carer knowing an
     id: "teen-online", topic: "safety", by: "p32", minutes: 3, audience: "teen",
     title: "Staying safe online for 13–17s",
     summary: "How to enjoy pen pals and chats while keeping yourself safe.",
-    body: `On Ada, under-18s can only connect with other 13–17s and verified professionals, and your contact details are never shared. You're still the expert on what feels OK.
+    body: `On Soul Space, under-18s can only connect with other 13–17s and verified professionals, and your contact details are never shared. You're still the expert on what feels OK.
 ## Golden rules
 - Never share your address, school, phone number or passwords.
 - Don't send photos you wouldn't want everyone to see.
@@ -138,10 +138,10 @@ If something feels off, talk to a trusted adult: a parent, carer, teacher or you
   {
     id: "letters-safely", topic: "safety", by: "p27", minutes: 2,
     title: "Writing letters safely",
-    summary: "Why written pen pals send letters through the Ada mailbox, and what not to include.",
+    summary: "Why written pen pals send letters through the Soul Space mailbox, and what not to include.",
     body: `Written pen pals are a wonderful way to connect, and many people treasure getting real post.
-## Why the Ada mailbox?
-Letters go to the Ada mailbox, not your pen pal's home. Our safety team checks each one, then forwards it. That way nobody ever learns your home address.
+## Why the Soul Space mailbox?
+Letters go to the Soul Space mailbox, not your pen pal's home. Our safety team checks each one, then forwards it. That way nobody ever learns your home address.
 ## What to leave out
 - Your home address and phone number.
 - Bank details, passwords or ID.
@@ -245,7 +245,7 @@ Ask grandchildren to teach you a game or app. They love being the expert.`,
 - Talk about it gently: "I've been worried you're on your own a lot."
 - Help them find local groups, lunch clubs or a befriending service.
 - Set up a regular call, and share the rota with siblings.
-- Help them try Ada: written pen pals are great if typing is tricky.
+- Help them try Soul Space: written pen pals are great if typing is tricky.
 ## Look after yourself too
 Caring from a distance is tiring. It's OK to ask for support.`,
   },
@@ -270,7 +270,7 @@ That's fine. Not every chat turns into a friendship, and that's not about you.`,
     body: `Shared interests make meeting people much easier: you already have something to talk about.
 ## Where to look
 - Library and community centre noticeboards.
-- Ada Forums: look for your local area or a topic you love.
+- Soul Space Forums: look for your local area or a topic you love.
 - Walking groups, choirs, men's sheds, knit-and-natters and quiz nights.
 - Ask your GP about social prescribing: they can link you to local activities.
 ## Going for the first time

@@ -163,7 +163,7 @@ const LetterTracker = () => {
       </div>
 
       <div className="safe-banner letters-safe" role="note">
-        <strong>🛡️ Your address stays private.</strong> Send letters to the Ada mailbox, not to {name.split(" ")[0]}'s home.
+        <strong>🛡️ Your address stays private.</strong> Send letters to the Soul Space mailbox, not to {name.split(" ")[0]}'s home.
         Our safety team checks each one, then sends it on.
       </div>
 

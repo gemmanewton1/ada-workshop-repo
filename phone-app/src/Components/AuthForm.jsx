@@ -216,8 +216,8 @@ const AuthForm = ({ title, subtitle }) => {
           <span>{busy === "guest-teen" ? "Setting up…" : "I'm 13 to 17"}</span>
         </button>
         <p className="ios-footnote easy-note">
-          Under 13? Sorry, Ada is for ages 13 and up.<br />
-          Guest accounts are just for trying Ada. If you log out, the guest account is gone.
+          Under 13? Sorry, Soul Space is for ages 13 and up.<br />
+          Guest accounts are just for trying Soul Space. If you log out, the guest account is gone.
         </p>
       </div>
     );
@@ -225,7 +225,7 @@ const AuthForm = ({ title, subtitle }) => {
 
   return (
     <div className="auth easy">
-      <h1>Welcome to Ada</h1>
+      <h1>Welcome to Soul Space</h1>
       <p className="easy-sub">Friendly people to talk to, whenever you need them.</p>
       {error && <div className="alert error" role="alert">{error}</div>}
 
@@ -253,7 +253,7 @@ const AuthForm = ({ title, subtitle }) => {
             <span className="admin-avatar" aria-hidden="true">🛡️</span>
             <span className="persona-text">
               <span className="persona-name">Admin</span>
-              <span className="persona-tag">Ada safety team · authorised only</span>
+              <span className="persona-tag">Soul Space safety team · authorised only</span>
             </span>
             <span className="persona-go" aria-hidden="true">›</span>
           </button>

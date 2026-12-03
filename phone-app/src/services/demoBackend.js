@@ -235,7 +235,7 @@ const seed = () => {
     ["persona-ella", "Yes it was sooo good!! Sending you a pic later"],
   ]);
 
-  // Written pen pals (real letters, tracked through Ada's safe mailbox)
+  // Written pen pals (real letters, tracked through the Soul Space safe mailbox)
   link("persona-julia", "demo-sunita", [], "written");
   link("persona-ella", "demo-josh", [], "written");
   const letters = seedLetters();
@@ -252,7 +252,7 @@ const seed = () => {
 
   // The safety team's account ("Log in as" -> Admin, password: pass)
   users.push({
-    _id: "admin", displayName: "Ada Safety Team", username: "admin", email: "",
+    _id: "admin", displayName: "Soul Space Safety Team", username: "admin", email: "",
     passwordHash: hash(ADMIN_PASSWORD), dateOfBirth: personaDob(35), ageVerified: true,
     area: { label: "" }, bio: "", avatar: av("warm", "short", "black", "blue"), photo: null,
     isDemo: true, isAdmin: true, createdAt: daysAgo(60),
@@ -278,7 +278,7 @@ const seed = () => {
 };
 
 // ---------- written pen pals: letter tracking ----------
-// Letters never go straight to someone's home. They go to Ada's safe mailbox,
+// Letters never go straight to someone's home. They go to the Soul Space safe mailbox,
 // the safety team checks them, then they're forwarded. So nobody ever learns
 // a pen pal's home address. Each letter has a timeline; the stage is worked
 // out from the clock. New letters in the demo move fast so you can watch them.
@@ -321,6 +321,8 @@ const migrate = (db) => {
   const have = new Set(db.users.map((u) => u._id));
   db.users.push(...swipeBots().filter((u) => !have.has(u._id)));
   applyExtras(db.users);
+  const team = db.users.find((u) => u._id === "admin");
+  if (team && team.displayName === "Ada Safety Team") team.displayName = "Soul Space Safety Team"; // app was renamed
   if (!db.letters) {
     db.pals.forEach((p) => { if (p.kind === "penpal" || p.kind === "email_pal") p.kind = "digital"; });
     db.palRequests.forEach((r) => { if (r.kind === "penpal" || r.kind === "email_pal") r.kind = "digital"; });
@@ -404,7 +406,7 @@ const currentUser = (db, headers) => {
   const user = uid && db.users.find((u) => u._id === uid);
   return user || null;
 };
-const SUSPENDED = "This account has been suspended by Ada's safety team.";
+const SUSPENDED = "This account has been suspended by the Soul Space safety team.";
 
 // Swear filter: the message is NOT sent. Strike 1, 2, 3 (last chance), then banned.
 const screen = (db, me, text, where) => {
@@ -598,7 +600,7 @@ route("patch", "/users/me", (db, { headers, body }) => {
   if (body.dateOfBirth !== undefined) {
     if (user.ageVerified) fail(400, "Your date of birth is locked because your age is verified.");
     const age = ageFromDob(body.dateOfBirth);
-    if (age === null || age < MIN_AGE) fail(422, `You need to be at least ${MIN_AGE} to use Ada.`);
+    if (age === null || age < MIN_AGE) fail(422, `You need to be at least ${MIN_AGE} to use Soul Space.`);
     user.dateOfBirth = body.dateOfBirth;
   }
   return { data: selfUser(user) };

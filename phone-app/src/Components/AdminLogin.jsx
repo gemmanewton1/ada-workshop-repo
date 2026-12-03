@@ -28,7 +28,7 @@ const AdminLogin = ({ onClose }) => {
       <div className="report-sheet admin-login" role="dialog" aria-label="Authorised account" onClick={(e) => e.stopPropagation()}>
         <div className="admin-lock" aria-hidden="true">🔒</div>
         <h3 className="report-title">This is an authorised account</h3>
-        <p className="ios-footnote">Only Ada's safety team can sign in here. Please enter the password.</p>
+        <p className="ios-footnote">Only the Soul Space safety team can sign in here. Please enter the password.</p>
         {error && <div className="alert error" role="alert">{error}</div>}
         <form onSubmit={submit}>
           <input type="password" className="admin-password" value={password} autoFocus

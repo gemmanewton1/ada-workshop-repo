@@ -1,7 +1,7 @@
 // Written pen pals: what each stage of a letter's journey is called
 export const STAGES = [
-  { id: "posted", icon: "✏️", label: "Posted", detail: "In the post, heading to the Ada safe mailbox" },
-  { id: "mailbox", icon: "🛡️", label: "Safety check", detail: "At the Ada mailbox, checked by the safety team" },
+  { id: "posted", icon: "✏️", label: "Posted", detail: "In the post, heading to the Soul Space safe mailbox" },
+  { id: "mailbox", icon: "🛡️", label: "Safety check", detail: "At the Soul Space mailbox, checked by the safety team" },
   { id: "transit", icon: "✈️", label: "On its way", detail: "Checked and forwarded on, flying to its new home" },
   { id: "delivered", icon: "📬", label: "Delivered", detail: "Arrived safely" },
 ];

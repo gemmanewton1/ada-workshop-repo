@@ -116,7 +116,7 @@ const AuthGate = () => {
     e.preventDefault();
     if (form.password !== form.confirm) return setError("The two passwords don't match.");
     if (age === null || age > 120) return setError("Please enter your date of birth.");
-    if (age < 13) return setError("Sorry, you need to be 13 or older to use Ada.");
+    if (age < 13) return setError("Sorry, you need to be 13 or older to use Soul Space.");
     return run("signup", async () => {
       await register({
         displayName: form.displayName.trim(), username: form.username.trim(), email: form.email.trim() || null,
@@ -220,7 +220,7 @@ const AuthGate = () => {
               <span className="admin-avatar" aria-hidden="true">🛡️</span>
               <span className="persona-text">
                 <span className="persona-name">Admin</span>
-                <span className="persona-tag">Ada safety team · authorised only</span>
+                <span className="persona-tag">Soul Space safety team · authorised only</span>
               </span>
               <span className="persona-go" aria-hidden="true">›</span>
             </button>
@@ -275,7 +275,7 @@ const AuthGate = () => {
           Thanks{user?.displayName ? `, ${user.displayName}` : ""}! You now have the blue tick.
           {teen ? " Teen safe mode is on to keep you safe." : ""}
         </p>
-        <button type="button" className="gate-primary" onClick={finishVerify}>Start using Ada</button>
+        <button type="button" className="gate-primary" onClick={finishVerify}>Start using Soul Space</button>
       </div>
     ) : method ? (
       <div className="verify-progress">
@@ -292,7 +292,7 @@ const AuthGate = () => {
       <>
         <Heading>We need to check your age</Heading>
         <p className="gate-sub">
-          This keeps Ada safe: teenagers are only matched with other teenagers, and adults with adults.
+          This keeps Soul Space safe: teenagers are only matched with other teenagers, and adults with adults.
           It takes about a minute.
         </p>
         <div className="method-list">
@@ -315,7 +315,7 @@ const AuthGate = () => {
       <>
         <Back />
         <Heading>Log in as Ada</Heading>
-        <p className="gate-sub">Try every part of Ada as a guest. Pick the name others will see; we'll give you a username like <strong>Ada_member1</strong>.</p>
+        <p className="gate-sub">Try every part of Soul Space as a guest. Pick the name others will see; we'll give you a username like <strong>Ada_member1</strong>.</p>
         {error && <div className="alert error" role="alert">{error}</div>}
         <form onSubmit={(e) => { e.preventDefault(); doAda("adult"); }}>
           <fieldset>
@@ -362,7 +362,7 @@ const AuthGate = () => {
     content = (
       <div className="gate-choose">
         <img src={ADA_ICON} alt="" className="gate-icon" />
-        <Heading>Welcome to Ada</Heading>
+        <Heading>Welcome to Soul Space</Heading>
         <p className="gate-sub">Friendly people and trusted professionals, whenever you need someone to talk to.</p>
         {error && <div className="alert error" role="alert">{error}</div>}
         <button type="button" className="gate-ada" onClick={() => go("ada")}>
@@ -378,7 +378,7 @@ const AuthGate = () => {
 
   return (
     <div className="gate-backdrop">
-      <div className="gate-sheet" role="dialog" aria-modal="true" aria-label="Sign in to Ada">
+      <div className="gate-sheet" role="dialog" aria-modal="true" aria-label="Sign in to Soul Space">
         <div className="gate-top">
           <span className="sheet-grabber" aria-hidden="true" />
           <TextSizeButton />

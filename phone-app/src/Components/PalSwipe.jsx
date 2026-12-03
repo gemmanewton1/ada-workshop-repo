@@ -72,7 +72,7 @@ const PalSwipe = ({ user, onRequested }) => {
     const kind = filters.type !== "any" ? filters.type : p.prefers === "written" ? "written" : "digital";
     try {
       await sendPalRequest(p.id, kind === "written"
-        ? "Hi! We matched on Ada. Want to be written pen pals? ✉️" : "Hi! We matched on Ada. Want to be pen pals? 💬", kind);
+        ? "Hi! We matched on Soul Space. Want to be written pen pals? ✉️" : "Hi! We matched on Soul Space. Want to be pen pals? 💬", kind);
       setToast(`💌 Request sent to ${p.displayName} as a ${kind} pen pal`);
       setTimeout(() => setToast(""), 3500);
       onRequested?.();

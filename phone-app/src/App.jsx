@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route, NavLink, useLocation, useNavigate } from "react-router-dom";
-import logo from "./logo.jpg";
 import "./App.css";
 // import pages so the page will appear
 import Home from "./Views/Home";
@@ -192,7 +191,7 @@ const Shell = () => {
   const { user } = useAuth();
   const shownTabs = user?.isAdmin ? ADMIN_TABS : tabs;
 
-  // The pretend iPhone home screen shows first; tapping Ada opens the app
+  // The pretend iPhone home screen shows first; tapping Soul Space opens the app
   const [launched, setLaunched] = useState(() => {
     try {
       return sessionStorage.getItem("ada-launched") === "1";
@@ -228,7 +227,7 @@ const Shell = () => {
       <StatusBar />
       {/* Top bar (frosted glass) */}
       <header className="ios-navbar">
-        <img src={logo} alt="Ada" className="ios-navbar-logo" />
+        <span className="brand-mark" role="img" aria-label="Soul Space"><span className="brand-dot" aria-hidden="true" />soul<b>space</b></span>
         <span className="ios-navbar-title">
           {title}
         </span>
