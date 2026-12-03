@@ -1,3 +1,4 @@
+import { asset } from "../services/asset";
 // Round profile picture. Uses the uploaded photo if there is one,
 // otherwise draws the same cartoon avatar the website uses.
 const SKIN = { pale: "#f6d3c4", warm: "#e8b98e", tan: "#c98e62", brown: "#8d5524", dark: "#5c3317" };
@@ -52,7 +53,7 @@ const CartoonAvatar = ({ config, size, label }) => {
 const ProfilePic = ({ photo, avatar, size = 40, label = "Profile picture" }) =>
   photo ? (
     <img
-      src={photo}
+      src={asset(photo)}
       alt={label}
       width={size}
       height={size}

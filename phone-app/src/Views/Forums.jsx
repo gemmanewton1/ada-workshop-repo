@@ -113,7 +113,9 @@ const Forums = () => {
                   {[f.areaLabel, f.description || f.topic].filter(Boolean).join(" · ") || "No description"}
                 </div>
               </div>
-              <span className={`pill ${f.kind === "local" ? "pill-green" : "pill-blue"}`}>{f.kind}</span>
+              {f.fromWebsite
+                ? <span className="pill pill-web" title="Shared with the website">🌐 Website</span>
+                : <span className={`pill ${f.kind === "local" ? "pill-green" : "pill-blue"}`}>{f.kind}</span>}
               <span className="chevron" aria-hidden="true">›</span>
             </li>
           ))}

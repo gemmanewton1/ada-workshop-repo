@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { asset } from "../services/asset";
 
 // PLACEHOLDER icon - swap public/ada-app-icon.svg for your real one
-export const ADA_ICON = "/ada-app-icon.svg";
+export const ADA_ICON = asset("/ada-app-icon.svg");
 
 // HOW TO USE YOUR OWN ICONS
 //   1. Put a square picture in react-starter/public/icons/ (e.g. music.png)
@@ -60,7 +61,7 @@ const AppIcon = ({ app, onTap }) => (
     <span className="hs-icon" style={{ background: app.img ? "transparent" : app.bg }}>
       {app.img ? (
         <span className="hs-img-clip">
-          <img className="hs-img" src={app.img} alt=""
+          <img className="hs-img" src={asset(app.img)} alt=""
             style={{
               objectPosition: app.imgPos || "center",
               transform: `scale(${app.imgZoom || 1.08}) translate(${(app.imgShift || [0, 0])[0]}%, ${(app.imgShift || [0, 0])[1]}%)`,

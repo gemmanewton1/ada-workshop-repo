@@ -40,7 +40,12 @@ const ForumDetail = () => {
     }
   }, [id]);
 
-  useEffect(() => { load(); }, [load]);
+  // Check for new posts every few seconds (so website posts appear on their own)
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 5000);
+    return () => clearInterval(t);
+  }, [load]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -103,6 +108,9 @@ const ForumDetail = () => {
       )}
 
       {/* Posts */}
+      {forum?.fromWebsite && (
+        <div className="web-banner" role="note">🌐 <strong>Shared with the website.</strong> Posts here also show on the Nearby website, and theirs show here.</div>
+      )}
       <h3 className="ios-section-header mt-1">Posts ({posts.length})</h3>
       {posts.length === 0 ? (
         <div className="card"><p className="ios-footnote settings-note">No posts yet. Say hello!</p></div>
@@ -116,13 +124,16 @@ const ForumDetail = () => {
                 <div className="post-meta">
                   <strong>{p.authorName || p.authorUsername || "Member"}</strong>
                   {p.authorUsername && <span className="ios-list-subtitle"> @{p.authorUsername}</span>}
+                  {p.fromWebsite && (
+                    <span className={`from-tag ${p.fromPhone ? "phone" : "web"}`}>{p.fromPhone ? "📱 Phone" : "💻 Website"}</span>
+                  )}
                   <span className="ios-list-subtitle"> · {timeAgo(p.createdAt)}</span>
                 </div>
                 {p.removedByAdmin
                   ? <p className="post-body post-removed">🛡️ Post removed by the safety team</p>
                   : <p className="post-body">{p.body}</p>}
               </div>
-              {user && !p.removedByAdmin && (p.authorId === user.id || user.isAdmin) && (
+              {user && !p.removedByAdmin && (p.authorId === user.id || (user.isAdmin && !p.fromWebsite)) && (
                 <button type="button" className="delete-btn" onClick={() => remove(p)}>
                   {p.authorId === user.id ? "Delete" : "Remove"}
                 </button>

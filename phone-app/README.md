@@ -6,9 +6,27 @@ with a built-in demo backend, so no database or Python server is needed for the 
 ## Run it
 **Windows:** double-click `start-phone-demo.bat`. It installs packages the first time, starts the app and
 prints an address like `http://192.168.x.x:3000` to open on phones on the same Wi-Fi (they all share one copy
-of the demo data). **Mac/Linux:** `cd phone-app && npm install && npm start`.
+of the demo data). **Mac/Linux:** `cd phone-app && npm install && npm start`. Locally, `/api` is forwarded to the online website
+(`proxy` in package.json), so the laptop demo shares forums and messages with the live site too.
 
 On a computer, add `?view=phone` to the address to see it inside a phone frame.
+
+## Shared with the website
+Forums and direct messages are shared with the Nearby website through its real backend (`/api`):
+- The website's forums show in the phone app's Forums with a 🌐 Website badge. Posts go both ways and
+  refresh on their own every few seconds.
+- Pals → Digital has a **Website members** section: add someone from the website, and once they accept you can
+  message each other (website DMs, kept for 7 days). Under-18s can't message website members.
+- Each phone account gets a matching website account automatically (`phone_<username>`). The swear filter and
+  strikes still apply before anything is sent.
+- Everything else (Ada Group Chat, letters, swipe, reports...) stays in the phone app's own demo data.
+
+Code: `src/services/live.js`, `src/Components/WebPals.jsx`, `src/Views/WebChat.jsx`.
+
+## Online
+Deployed with the website as a third Vercel service (see `vercel.json`):
+`https://nearby-ada.vercel.app/phone` is the phone app, `/` the website and `/api` the shared backend.
+Computers that open `/phone` are sent to the website, unless you add `?view=phone`. Build: `npm run build:vercel`.
 
 ## Try it
 - **Log in as Ada:** quick guest account to test everything.

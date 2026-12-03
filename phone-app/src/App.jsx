@@ -19,6 +19,7 @@ import LetterTracker from "./Views/LetterTracker";
 import Advice from "./Views/Advice";
 import AdviceArticle, { RecipePage } from "./Views/AdviceArticle";
 import CookSwipe from "./Views/CookSwipe";
+import WebChat from "./Views/WebChat";
 import Profile from "./Views/Profile";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { AdminReports, AdminReportDetail } from "./Views/AdminReports";
@@ -249,6 +250,7 @@ const Shell = () => {
           <Route path="/forums" element={<Forums />} />
           <Route path="/forums/:id" element={<ForumDetail />} />
           <Route path="/pals" element={<Pals />} />
+          <Route path="/pals/web/:userId" element={<WebChat />} />
           <Route path="/pals/:palId" element={<PalChat />} />
           <Route path="/pals/:palId/letters" element={<LetterTracker />} />
           <Route path="/advice" element={<Advice />} />
@@ -300,7 +302,7 @@ const Shell = () => {
 /* Router allows us to route between different pages */
 const App = () => (
   <AuthProvider>
-    <Router>
+    <Router basename={process.env.PUBLIC_URL || undefined}>
       <Shell />
     </Router>
   </AuthProvider>

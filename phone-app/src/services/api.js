@@ -1,5 +1,8 @@
 import axios from "axios";
 import { demoAdapter } from "./demoBackend";
+import {
+  isWebId, liveForums, liveForum, livePosts, liveCreatePost, liveDeletePost,
+} from "./live";
 
 // The phone app uses the SAME backend as the website (Nearby), so forums,
 // pals and accounts are shared. Requests go to "/api/...":
@@ -115,12 +118,36 @@ export const ageFromDob = (dob) => {
 };
 
 // ===== Forums =====
-export const fetchForums = (params = {}) => api.get("/forums", { params });
-export const fetchForum = (id) => api.get(`/forums/${id}`);
+// Forums: the phone app's own forums PLUS the website's forums (ids start "web:"),
+// so a post on the website shows up here and the other way round.
+const currentUser = async () => { try { return (await api.get("/auth/me")).data; } catch { return null; } };
+export const fetchForums = async (params = {}) => {
+  const local = await api.get("/forums", { params });
+  let web = [];
+  try {
+    web = (await liveForums()).filter((f) =>
+      (!params.kind || f.kind === params.kind)
+      && (!params.area || `${f.areaLabel} ${f.name}`.toLowerCase().includes(String(params.area).toLowerCase())));
+  } catch {
+    // website not reachable: just show the phone app's forums
+  }
+  return { ...local, data: [...local.data, ...web] };
+};
+export const fetchForum = async (id) => (isWebId(id) ? { data: await liveForum(id) } : api.get(`/forums/${id}`));
 export const createForum = (payload) => api.post("/forums", payload);
-export const fetchPosts = (forumId) => api.get(`/forums/${forumId}/posts`, { params: { limit: 50 } });
-export const createPost = (forumId, body) => api.post(`/forums/${forumId}/posts`, { body });
-export const deletePost = (postId) => api.delete(`/posts/${postId}`);
+export const fetchPosts = async (forumId) =>
+  (isWebId(forumId) ? { data: await livePosts(forumId, await currentUser()) } : api.get(`/forums/${forumId}/posts`, { params: { limit: 50 } }));
+export const createPost = async (forumId, body) => {
+  if (!isWebId(forumId)) return api.post(`/forums/${forumId}/posts`, { body });
+  const me = await currentUser();
+  if (!me || me.isAnonymous) throw Object.assign(new Error("Members only"), { response: { status: 403, data: { detail: "Create an account to post." } } });
+  await api.post("/moderation/check", { text: body, where: "Website forum" }); // swear filter + strikes still apply
+  return { data: await liveCreatePost(me, forumId, body) };
+};
+export const deletePost = async (postId) => {
+  if (!isWebId(postId)) return api.delete(`/posts/${postId}`);
+  return liveDeletePost(await currentUser(), postId);
+};
 
 // ===== Pals =====
 export const fetchPalRequests = () => api.get("/pals/requests");

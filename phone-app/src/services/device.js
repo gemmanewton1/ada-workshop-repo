@@ -5,8 +5,9 @@
 // Testing tip: add ?view=phone to the address on a computer to see the phone
 // version anyway (remembered until you visit ?view=auto).
 
+// Hosted at /phone on the website's own domain? Then the website is just "/".
 export const DESKTOP_SITE_URL =
-  process.env.REACT_APP_DESKTOP_URL || "https://pa-industry-group6.vercel.app";
+  process.env.REACT_APP_DESKTOP_URL || (process.env.PUBLIC_URL ? "/" : "https://nearby-ada.vercel.app");
 
 const OVERRIDE_KEY = "ada-view";
 

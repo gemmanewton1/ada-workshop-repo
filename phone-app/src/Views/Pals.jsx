@@ -12,6 +12,7 @@ import VerifiedBadge from "../Components/VerifiedBadge";
 import MembersOnly from "../Components/MembersOnly";
 import { letterSummary } from "../services/letters";
 import PalSwipe from "../Components/PalSwipe";
+import WebPals from "../Components/WebPals";
 
 // Two kinds of pen pal: chat in the app, or real letters through the post
 const KIND_LABEL = {
@@ -323,6 +324,8 @@ const Pals = () => {
               </ul>
             )}
           </section>
+
+          {view === "digital" && <WebPals user={user} />}
 
           <button type="button" className="wide-btn secondary-btn" onClick={load}>Refresh</button>
         </>
